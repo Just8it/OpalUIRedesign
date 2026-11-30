@@ -1,6 +1,6 @@
 ﻿# Nutzungs- und Lizenzhinweise für OPAL Redesign
 
-Stand: 30. November 2026 · Version 0.3.0
+Stand: 30. November 2026 · Version 0.3.2
 
 OPAL Redesign ist eine kostenlose Open-Source-Erweiterung für Firefox und Chrome beziehungsweise kompatible Chromium-Browser. Sie ergänzt die OPAL-Oberfläche um ein anpassbares Dashboard, eine Materialsuche und eine eigene Kursansicht.
 

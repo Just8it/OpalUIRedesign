@@ -1,6 +1,6 @@
 ﻿# Datenschutzerklärung für OPAL Redesign
 
-Stand: 30. November 2026 · Funktionen der Version 0.3.0
+Stand: 30. November 2026 · Funktionen der Version 0.3.2
 
 OPAL Redesign verarbeitet Kursinformationen und persönliche Einstellungen auf deinem Gerät. Das Projekt betreibt dafür keinen eigenen Server. Es enthält keine Werbung, keine Telemetrie und keine Analyse des Nutzungsverhaltens für den Entwickler. Alle Zusatzfunktionen sind nach der Installation ausgeschaltet. Für OPAL-Funktionen und Mensa-Speisepläne, die du einschaltest, entstehen Netzwerkverbindungen.
 
