@@ -3365,6 +3365,14 @@ mark.opal-course-hit {
 .opal-course-pin { position: relative; z-index: 1; display: inline-flex; justify-content: center; align-items: center; width: 28px; height: 28px; flex: none; padding: 0; border: 0; border-radius: var(--course-block-inner, 0px); background: transparent; color: var(--color-opal-text-muted); opacity: 0; }
 :is(.opal-course-row,.opal-course-home-file):is(:hover,:focus-within) .opal-course-pin, .opal-course-pin.is-pinned, .opal-course-pin:focus-visible { opacity: 1; }
 .opal-course-pin.is-pinned svg { fill: currentColor; }
+.opal-course-goodtype[aria-busy="true"] { opacity: .6; cursor: progress; }
+.opal-course-goodtype.is-sent, .opal-course-goodtype.is-failed { opacity: 1; }
+.opal-course-goodtype.is-sent { color: var(--color-opal-accent-text); }
+.opal-course-goodtype.is-failed { color: var(--color-opal-danger); }
+.opal-cmd-goodtype { display: inline-flex; align-items: center; justify-content: center; }
+.opal-cmd-goodtype[aria-busy="true"] { opacity: .6; cursor: progress; }
+.opal-cmd-goodtype.is-sent { color: var(--color-opal-accent-text); }
+.opal-cmd-goodtype.is-failed { color: var(--color-opal-danger); }
 .opal-course-row .c-act { display: flex; align-items: center; justify-content: flex-end; }
 .opal-course-row.is-done .opal-course-name { color: var(--color-opal-text-muted); }
 .opal-course-home-actions { display: flex; gap: 8px; margin-top: 16px; }

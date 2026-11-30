@@ -1,4 +1,5 @@
 import { tufastActions, clickTufast } from './tufast';
+import { goodtypeActive, sendToGoodtype } from './goodtype';
 import { t } from './i18n/messages/search.ts';
 import { store } from './storage/store.ts';
 import { openFile } from './core/file-opening';
@@ -235,7 +236,7 @@ function findCommandActions(query: string): SearchResult[] {
 /* ── Public API ───────────────────────────────────────────────── */
 
 /** `initialQuery` prefills the field and searches right away (course view: "In ganz OPAL suchen"). */
-const { highlightTokens, renderCmdResults, renderHome, renderDrillView, renderProgress } = createResultRenderer({ get explainRanking() { return explainRanking; }, isSyntheticNode });
+const { highlightTokens, renderCmdResults, renderHome, renderDrillView, renderProgress } = createResultRenderer({ get explainRanking() { return explainRanking; }, get goodtype() { return goodtypeActive(); }, isSyntheticNode });
 
 export function openCommandCenter(initialQuery = ''): void {
     try {
@@ -280,6 +281,7 @@ function _openCommandCenter(initialQuery: string): void {
           <div id="opal-cmd-chips" role="radiogroup" aria-label="${t('materialLabel')}"></div>
           <div id="opal-cmd-progress" class="opal-cmd-progress" hidden></div>
           <div id="opal-cmd-results" class="opal-cmd-results" role="listbox" aria-label="${t('resultsLabel')}"></div>
+          <p class="sr-only" id="opal-cmd-goodtype-status" role="status" aria-live="polite"></p>
           <div class="opal-cmd-footer">
             <span class="opal-cmd-hints">
               <span class="opal-cmd-hint"><kbd class="opal-kbd">↑↓</kbd> ${t('hintSelect')}</span>
@@ -523,6 +525,24 @@ function _openCommandCenter(initialQuery: string): void {
             input.value = historyItem.dataset.query ?? '';
             input.dispatchEvent(new Event('input'));
             input.focus();
+            return;
+        }
+        const send = target.closest<HTMLButtonElement>('[data-goodtype]');
+        if (send) {
+            e.preventDefault();
+            const row = send.closest<HTMLElement>('.opal-cmd-result');
+            const hit = results[Array.from(resultsEl.querySelectorAll('.opal-cmd-result')).indexOf(row as HTMLElement)];
+            if (!hit || send.getAttribute('aria-busy') === 'true') return;
+            const item = /^\d{1,4}$/.test(hit.node.itemNumber ?? '') ? Number(hit.node.itemNumber) : undefined;
+            send.setAttribute('aria-busy', 'true');
+            void sendToGoodtype({ url: hit.node.url, courseId: hit.node.courseId, courseTitle: hit.path[0] ?? '', title: hit.node.title, category: hit.node.category, item }).then(result => {
+                send.removeAttribute('aria-busy');
+                const message = result.ok ? t('resultGoodtypeStarted') : t('resultGoodtypeFailed', { reason: result.error });
+                send.classList.add(result.ok ? 'is-sent' : 'is-failed');
+                send.title = message;
+                const status = overlay.querySelector<HTMLElement>('#opal-cmd-goodtype-status');
+                if (status) status.textContent = message;
+            });
             return;
         }
         const item = target.closest<HTMLElement>('.opal-cmd-result');

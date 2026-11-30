@@ -1,4 +1,6 @@
 import { homeBlockTitle } from '../home/config.ts';
+import { onGoodtypeChange, sendToGoodtype } from '../../goodtype';
+import type { EntryCategory } from '../find/types.ts';
 import { t } from '../../i18n/messages/course.ts';
 import { formatDate } from '../../i18n/core.ts';
 import { store } from '../../storage/store.ts';
@@ -742,6 +744,29 @@ export function createController(context: Context) {
                 paneTitle.focus({ preventScroll: true });
                 return;
             }
+            const send = target.closest<HTMLButtonElement>('[data-goodtype]');
+            if (send) {
+                if (send.getAttribute('aria-busy') === 'true') return;
+                const item = Number(send.dataset.goodtypeItem);
+                send.setAttribute('aria-busy', 'true');
+                void sendToGoodtype({
+                    url: send.dataset.goodtype ?? '',
+                    courseId: context.courseId,
+                    courseTitle: root.querySelector('#opal-course-title')?.textContent ?? '',
+                    title: send.dataset.goodtypeTitle ?? '',
+                    category: send.dataset.goodtypeCategory as EntryCategory | undefined,
+                    item: send.dataset.goodtypeItem !== undefined && Number.isInteger(item) ? item : undefined,
+                }).then(result => {
+                    send.removeAttribute('aria-busy');
+                    const message = result.ok ? t('goodtypeStarted') : t('goodtypeFailed', { reason: result.error });
+                    announce(message);
+                    // Brief visible confirmation on the button itself; the status line carries it for screen readers.
+                    send.classList.add(result.ok ? 'is-sent' : 'is-failed');
+                    send.title = message;
+                    window.setTimeout(() => { send.classList.remove('is-sent', 'is-failed'); send.title = t('sendToGoodtype'); }, result.ok ? 2500 : 6000);
+                });
+                return;
+            }
             const pin = target.closest<HTMLElement>('[data-pin]');
             if (pin) {
                 const key = focusKey(pin),
@@ -1097,9 +1122,11 @@ export function createController(context: Context) {
         setTop();
 
         schedule();
+        const stopGoodtype = onGoodtypeChange(() => render());
 
         return {
             destroy() {
+                stopGoodtype();
                 root.removeEventListener('scroll', sticky);
                 stopNavSort();
                 stopHomeSort();

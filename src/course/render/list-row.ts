@@ -12,9 +12,18 @@ import { t } from '../../i18n/messages/course.ts';
 import type { ListEntry } from '../browse/types.ts';
 import type { Columns } from './list-head.ts';
 import { ICON, NEW_TAB, esc, formatDate, highlight, href } from './format.ts';
+import { isPdfFile } from '../../core/goodtype-link.ts';
+import { itemNumber } from '../find/numbers.ts';
 
 export function pinToggle(url: string, pinned = false): string {
     return `<button type="button" class="opal-course-pin${pinned ? ' is-pinned' : ''}" data-pin="${esc(url)}" data-fk="pin:${esc(url)}" aria-pressed="${pinned}" aria-label="${pinned ? t('unpin') : t('pin')}" title="${pinned ? t('unpin') : t('pin')}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m16 3 5 5-4 1-3 5v3l-7-7h3l5-3zM9 15l-6 6"/></svg></button>`;
+}
+/** "An Goodtype senden" for one PDF row; the click handler reads the data attributes. Only rendered while the feature is on. */
+export function goodtypeButton(e: ListEntry): string {
+    if (e.entry.kind !== 'file' || !isPdfFile(e.entry.extension, e.entry.url)) return '';
+    const item = itemNumber(e.entry);
+    const label = esc(t('sendToGoodtypeNamed', { title: e.name }));
+    return `<button type="button" class="opal-course-pin opal-course-goodtype" data-goodtype="${esc(e.entry.url)}" data-goodtype-title="${esc(e.entry.title)}" data-goodtype-category="${esc(e.category)}"${item !== undefined ? ` data-goodtype-item="${item}"` : ''} data-fk="gt:${esc(e.entry.url)}" aria-label="${label}" title="${esc(t('sendToGoodtype'))}">${ICON.send}</button>`;
 }
 export function doneMark(at: number): string {
     const label = esc(t('doneOn', { date: formatDate(at) }));
@@ -67,6 +76,7 @@ export function nameHtml(e: ListEntry, prefix = 0): string {
 export interface RowContext {
     cols: Columns;
     pinned?: ReadonlySet<string>;
+    goodtype?: boolean;
     done?: ReadonlyMap<string, number>;
     /** Below a folder label: indented one step. */
     nested: boolean;
@@ -89,7 +99,7 @@ export function renderRow(e: ListEntry, ctx: RowContext): string {
     return `<div role="row" class="${cls}" data-url="${esc(url)}">
       <span role="cell" class="c-icon">${e.isNew ? '<span class="opal-course-new-dot" aria-hidden="true"></span>' : ''}${rowIcon(e)}</span>
       <span role="cell" class="c-name"><a class="opal-course-name" href="${link}" ${NEW_TAB} data-url="${esc(url)}" data-fk="row:${esc(ctx.group)}:${esc(url)}" title="${esc(title)}">${e.isNew ? `<span class="sr-only">${t('newPrefix')}</span>` : ''}${nameHtml(e, ctx.prefix)}${done ? doneMark(done) : opened ? openedMark(opened) : ''}${e.fileName ? `<span class="opal-course-file">${esc(e.fileName)}</span>` : ''}</a></span>
-      <span role="cell" class="c-act">${solution}${pinToggle(url, ctx.pinned?.has(url))}</span>${ctx.cols.loc ? `
+      <span role="cell" class="c-act">${solution}${ctx.goodtype ? goodtypeButton(e) : ''}${pinToggle(url, ctx.pinned?.has(url))}</span>${ctx.cols.loc ? `
       <span role="cell" class="c-loc" title="${esc(e.location)}">${esc(e.location)}</span>` : ''}${ctx.cols.type ? `
       <span role="cell" class="c-type">${esc(e.type)}</span>` : ''}${ctx.cols.size ? `
       <span role="cell" class="c-size is-num">${esc(e.size)}</span>` : ''}${ctx.cols.modified ? `

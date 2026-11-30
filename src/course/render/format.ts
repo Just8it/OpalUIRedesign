@@ -72,4 +72,5 @@ export const ICON = {
     plus: svg('<path d="M12 5v14"/><path d="M5 12h14"/>', 15),
     grip: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>`,
     close: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', 14),
+    send: svg('<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>'),
 } as const;

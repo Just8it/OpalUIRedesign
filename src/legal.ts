@@ -3,7 +3,7 @@
  * ENDNUTZERVEREINBARUNG.md and DATENSCHUTZERKLAERUNG.md: change it together with them,
  * and the setup asks everyone again before optional features can be switched on.
  */
-export const LEGAL_VERSION = '2026-11-19';
+export const LEGAL_VERSION = '2026-11-30';
 const DOCS = 'https://github.com/Just8it/OpalUIRedesign/blob/main/';
 export const TERMS_URL = `${DOCS}ENDNUTZERVEREINBARUNG.md`;
 export const PRIVACY_URL = `${DOCS}DATENSCHUTZERKLAERUNG.md`;

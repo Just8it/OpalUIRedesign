@@ -1,4 +1,5 @@
 /* Owns list pane for the course view. */
+import { goodtypeActive } from '../../goodtype';
 import { t } from '../../i18n/messages/course.ts';
 import type { CourseAnnouncement, CourseSnapshot } from '../types';
 
@@ -168,6 +169,7 @@ export function createListPane(context: Context) {
                 .map((g, i) => {
                     const ctx = {
                         pinned: new Set(context.homeProgress.pinned),
+                        goodtype: goodtypeActive(),
                         done,
                         key: `${m.grouped ? 'g' : 'f'}:${g.id}`,
                         cols,
@@ -177,7 +179,7 @@ export function createListPane(context: Context) {
                     };
                     return {
                         key: ctx.key,
-                        sig: groupSignature(g, ctx) + JSON.stringify(context.homeProgress),
+                        sig: groupSignature(g, ctx) + JSON.stringify(context.homeProgress) + (ctx.goodtype ? '|gt' : ''),
                         html: () => renderGroup(g, ctx, i),
                     };
                 }),

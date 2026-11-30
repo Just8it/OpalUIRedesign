@@ -1,6 +1,6 @@
 ﻿# Nutzungs- und Lizenzhinweise für OPAL Redesign
 
-Stand: 19. November 2026 · Version 0.3.0
+Stand: 30. November 2026 · Version 0.3.0
 
 OPAL Redesign ist eine kostenlose Open-Source-Erweiterung für Firefox und Chrome beziehungsweise kompatible Chromium-Browser. Sie ergänzt die OPAL-Oberfläche um ein anpassbares Dashboard, eine Materialsuche und eine eigene Kursansicht.
 
@@ -35,6 +35,8 @@ Die Erweiterung verarbeitet OPAL-Inhalte lokal. Zusätzliche OPAL-Anfragen löst
 Suche, Kursübersichten, Kalender und Fristen können unvollständig, veraltet oder fehlerhaft sein. OPAL Redesign stellt keine amtlichen oder hochschulrechtlich verbindlichen Informationen bereit. Erkannte Fristen und Prüfungsangaben sind eine inoffizielle Hilfe und dürfen nicht die alleinige Grundlage deiner Entscheidungen sein. Prüfe verbindliche Abgaben, Anmeldungen, Termine und Prüfungsinformationen in OPAL beziehungsweise bei deiner Hochschule. Lokale Fortschrittsmarkierungen stellen keine Abgabe, Einschreibung oder offizielle Leistungsverbuchung dar.
 
 Für Verfügbarkeit, Preise und Angaben zu Gerichten ist der jeweilige Mensa-Anbieter maßgeblich. Bei Allergien oder Unverträglichkeiten solltest du Angaben vor Ort prüfen. TUfast bleibt eine eigenständige Erweiterung mit eigenen Bedingungen.
+
+Optional und standardmäßig ausgeschaltet: die lokale Übergabe einzelner PDF-Dateien an das eigenständige Programm Goodtype auf deinem Gerät (Einzelheiten in der [Datenschutzerklärung](DATENSCHUTZERKLAERUNG.md)). Nutze sie nur für Inhalte, die du für deinen eigenen Gebrauch herunterladen und verwenden darfst.
 
 ## Daten und Sicherheit
 

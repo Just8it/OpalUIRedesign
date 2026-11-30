@@ -3,7 +3,13 @@ import { t, type PageMessageKey } from '../i18n/messages/pages.ts';
 
 /** Styled confirmation for the options page: a native modal dialog, so Escape cancels, focus stays inside and returns
  *  to the button that opened it. Mirrors confirmDialog of the dashboard (src/settings.ts), which needs the OPAL page. */
-export function confirmDialog(o: { title: PageMessageKey; message: PageMessageKey; confirmLabel: PageMessageKey; danger?: boolean }): Promise<boolean> {
+export function confirmDialog(o: {
+    title: PageMessageKey; message: PageMessageKey; confirmLabel: PageMessageKey; danger?: boolean;
+    /** Replaces "Abbrechen". */
+    cancelLabel?: PageMessageKey;
+    /** Runs inside the confirm click (user input, e.g. for a browser permission prompt); false cancels. */
+    beforeConfirm?: () => Promise<boolean>;
+}): Promise<boolean> {
     return new Promise(resolve => {
         const opener = document.activeElement as HTMLElement | null;
         const dialog = document.createElement('dialog');
@@ -12,7 +18,8 @@ export function confirmDialog(o: { title: PageMessageKey; message: PageMessageKe
         dialog.setAttribute('aria-describedby', 'opal-dialog-text');
         const title = document.createElement('h2');
         title.id = 'opal-dialog-title';
-        const text = document.createElement('p');
+        // A message with blank lines becomes several paragraphs.
+        const text = document.createElement('div');
         text.id = 'opal-dialog-text';
         const footer = document.createElement('div');
         footer.className = 'opal-dialog-footer';
@@ -24,8 +31,13 @@ export function confirmDialog(o: { title: PageMessageKey; message: PageMessageKe
         confirm.className = `opal-btn ${o.danger ? 'opal-btn-danger' : 'opal-btn-primary'}`;
         const render = () => {
             title.textContent = t(o.title);
-            text.textContent = t(o.message);
-            cancel.textContent = t('optionsCancel');
+            text.textContent = '';
+            text.append(...t(o.message).split(/\n\s*\n/).map(part => {
+                const p = document.createElement('p');
+                p.textContent = part.trim();
+                return p;
+            }));
+            cancel.textContent = t(o.cancelLabel ?? 'optionsCancel');
             confirm.textContent = t(o.confirmLabel);
         };
         render();
@@ -33,7 +45,11 @@ export function confirmDialog(o: { title: PageMessageKey; message: PageMessageKe
         footer.append(cancel, confirm);
         dialog.append(title, text, footer);
         let answer = false;
-        confirm.addEventListener('click', () => { answer = true; dialog.close(); });
+        confirm.addEventListener('click', () => {
+            if (!o.beforeConfirm) { answer = true; dialog.close(); return; }
+            confirm.disabled = true;
+            void o.beforeConfirm().catch(() => false).then(ok => { answer = ok; dialog.close(); });
+        });
         cancel.addEventListener('click', () => dialog.close());
         dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
         dialog.addEventListener('close', () => { stop(); dialog.remove(); opener?.focus(); resolve(answer); });

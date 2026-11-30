@@ -1,6 +1,6 @@
 ﻿# Datenschutzerklärung für OPAL Redesign
 
-Stand: 19. November 2026 · Funktionen der Version 0.3.0
+Stand: 30. November 2026 · Funktionen der Version 0.3.0
 
 OPAL Redesign verarbeitet Kursinformationen und persönliche Einstellungen auf deinem Gerät. Das Projekt betreibt dafür keinen eigenen Server. Es enthält keine Werbung, keine Telemetrie und keine Analyse des Nutzungsverhaltens für den Entwickler. Alle Zusatzfunktionen sind nach der Installation ausgeschaltet. Für OPAL-Funktionen und Mensa-Speisepläne, die du einschaltest, entstehen Netzwerkverbindungen.
 
@@ -28,7 +28,7 @@ Bis du eine Funktion einschaltest, bleibt sie aus. Schließt du die Einrichtung 
 
 | Bereich | Daten und Zweck |
 | --- | --- |
-| Einstellungen | Sprache, Darstellung, Farben, Dashboard-Anordnung, sichtbare Widgets und Funktionsoptionen für deine persönliche Oberfläche. Dazu gehören deine Auswahl in der Einrichtung sowie Stand und Zeitpunkt deiner Bestätigung der Nutzungshinweise. |
+| Einstellungen | Sprache, Darstellung, Farben, Dashboard-Anordnung, sichtbare Widgets und Funktionsoptionen für deine persönliche Oberfläche. Dazu gehören deine Auswahl in der Einrichtung sowie Stand und Zeitpunkt deiner Bestätigung der Nutzungshinweise und, falls erteilt, deiner Zustimmung zur optionalen Übergabe an Goodtype. |
 | Suche und Navigation | Kurs-, Ordner-, Seiten- und Dateinamen, Links, Kennungen, Zuordnungen sowie Besuchs- und Indexierungsinformationen für Suche und Navigation. |
 | Kursansichten | Zwischengespeicherte Kursstrukturen, Materiallisten, Mitteilungen und aufbereitete Seiteninhalte, teilweise als HTML, für die Kursanzeige und eine schnelle Wiederherstellung. Darin können Namen oder andere personenbezogene Angaben aus OPAL enthalten sein. |
 | Lernfortschritt | Erledigte oder übersprungene Einheiten, eigene Kursübersichten und Informationen zum Erkennen neuer oder geänderter Materialien. Diese Markierungen sind lokal und keine offiziellen Leistungsnachweise. |
@@ -49,14 +49,30 @@ Der Suchindex enthält Metadaten und Links, keine vollständigen heruntergeladen
 
 **Links, Installation und Updates:** Beim Öffnen externer Links gelten die Bedingungen der Zielseite. Downloads von GitHub sowie Installation und gegebenenfalls Updates über Browser-Plattformen werden von deren Betreibern verarbeitet. Die Erweiterung führt keinen eigenen Update- oder Statistikserver. Ob diese unabhängigen Dienste Daten außerhalb der EU oder des EWR verarbeiten, richtet sich nach deren Datenschutzinformationen.
 
+## Optionale Übergabe an Goodtype
+
+„An Goodtype senden“ ist standardmäßig ausgeschaltet. Die Funktion ist nicht Teil der Einrichtung, und eine erneute Bestätigung der Nutzungshinweise schaltet sie nie ein. Einschalten lässt sie sich nur in den Einstellungen, nach einer eigenen, ausdrücklichen Zustimmung; in Firefox fragt zusätzlich der Browser selbst nach der optionalen Berechtigung zur Datenübermittlung (`websiteContent`). Lehnst du eine der beiden Abfragen ab, bleibt die Funktion aus.
+
+Ist sie eingeschaltet, zeigt die Kursansicht bei PDF-Dateien und die Suche bei PDF-Ergebnissen eine Schaltfläche. Ein Klick darauf verarbeitet genau eine Datei:
+
+1. Dein Browser lädt die PDF-Datei mit deiner bestehenden OPAL-Sitzung von OPAL herunter, wie bei jedem anderen Download. Er speichert sie als `Goodtype/<Zufallsname>.pdf` in deinem Download-Ordner; der Name besteht aus 16 zufälligen Hexadezimalzeichen.
+2. Sobald der Download begonnen hat, öffnet die Erweiterung einen lokalen `goodtype://`-Link. Dein Betriebssystem gibt ihn an das Programm Goodtype auf diesem Gerät weiter; der Browser fragt dabei in der Regel, ob er die externe Anwendung öffnen darf.
+
+Der Link enthält nur: eine Formatversion, den Verweis auf die lokale Datei (ihren Zufallsnamen), die numerische Kurs-ID, den Kursnamen, den Dateititel (beide gekürzt auf höchstens 200 Zeichen) und, soweit vorhanden, die erkannte Kategorie (etwa Vorlesung oder Übung) und die Eintragsnummer. Er enthält keine OPAL-Adressen, keine Zugangs- oder Sitzungsdaten und keine Daten aus dem Suchindex.
+
+Die Übergabe an Goodtype erfolgt lokal, ohne Upload an einen Server; der Entwickler erhält keinen Zugriff auf die Datei oder die übergebenen Angaben. Die Erweiterung übergibt nichts im Hintergrund oder gesammelt: ein Klick, eine Datei. Goodtype ist ein eigenständiges Programm außerhalb dieser Erweiterung; was es mit der Datei macht, richtet sich nach Goodtype selbst.
+
+Lokal gespeichert werden nur der Schalter (ein oder aus) sowie Version und Zeitpunkt deiner Zustimmung. Beides ist nicht Teil des Einstellungsexports und wird beim Import nicht übernommen; „Alle Daten zurücksetzen“ löscht es. Ausschalten beendet die Funktion sofort; in Firefox schaltet auch das Entziehen der Berechtigung unter `about:addons` sie aus. Die Löschfunktion der Erweiterung entfernt weder heruntergeladene PDF-Dateien noch Inhalte, die du in Goodtype eingefügt hast.
+
 ## Berechtigungen
 
 - **Speicher (`storage`):** Einstellungen, Kalender, Fortschritt und zwischengespeicherte Daten lokal ablegen.
-- **Downloads (`downloads`):** angeforderte Datei-Downloads und Datenexporte auslösen.
+- **Downloads (`downloads`):** angeforderte Datei-Downloads und Datenexporte auslösen, bei eingeschalteter Übergabe an Goodtype auch den Download der gewählten PDF-Datei in den Ordner `Goodtype`.
+- **Nur Firefox, optional (`websiteContent`):** Berechtigung zur Datenübermittlung für die Übergabe an Goodtype. Firefox fragt sie erst beim Einschalten der Funktion ab; ohne sie bleibt die Funktion aus.
 - **Zugriff auf OPAL:** Inhalte für die neue Oberfläche lesen und OPAL-Funktionen aufrufen.
 - **Zugriff auf die Mensa-API:** Speisepläne abrufen.
 
-Diese Berechtigungen erlauben keinen allgemeinen Zugriff auf beliebige Webseiten. Im Firefox-Manifest ist die Datensammlung mit `none` angegeben. Das bedeutet nicht, dass die Erweiterung ohne lokale Datenverarbeitung oder ohne die beschriebenen Funktionsanfragen auskommt.
+Diese Berechtigungen erlauben keinen allgemeinen Zugriff auf beliebige Webseiten. Im Firefox-Manifest ist die erforderliche Datensammlung mit `none` angegeben; `websiteContent` ist nur als optionale Berechtigung für die Übergabe an Goodtype eingetragen. Das bedeutet nicht, dass die Erweiterung ohne lokale Datenverarbeitung oder ohne die beschriebenen Funktionsanfragen auskommt.
 
 ## Speicherung, Export und Löschung
 
@@ -75,6 +91,12 @@ Die Verarbeitung dient den von dir verwendeten Funktionen; der Entwickler erhäl
 Soweit die gesetzlichen Voraussetzungen vorliegen, hast du Rechte auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit. Gegen Verarbeitungen aufgrund berechtigter Interessen kannst du Widerspruch einlegen; eine erteilte Einwilligung kannst du für die Zukunft widerrufen. Außerdem kannst du dich bei einer zuständigen Datenschutzaufsichtsbehörde beschweren. Die Erweiterung trifft keine automatisierten Entscheidungen mit rechtlicher oder vergleichbar erheblicher Wirkung.
 
 Viele lokale Daten kannst du selbst über die Optionen verwalten. Für Auskünfte oder Löschungen zu OPAL, GitHub oder anderen eigenständigen Diensten ist der jeweilige Betreiber zuständig. Lokale Verarbeitung macht diese Daten nicht anonym: Der Schutz hängt auch von deinem Gerät, Browserprofil und deinen Sicherungen ab.
+
+## Chrome Web Store: Limited Use
+
+Die Nutzung von Nutzerdaten durch OPAL Redesign entspricht der Chrome-Web-Store-Richtlinie zu Nutzerdaten (User Data Policy), einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use).
+
+OPAL Redesign’s use of user data complies with the Chrome Web Store User Data Policy, including the Limited Use requirements.
 
 ## Änderungen und weiterführende Informationen
 

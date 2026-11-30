@@ -7,7 +7,7 @@ const fixture = n => fs.readFile(path.join(repo, 'test/e2e/fixtures', n), 'utf8'
 const course = 'https://bildungsportal.sachsen.de/opal/auth/RepositoryEntry/123';
 const meals = [{ id: 1, name: 'TEST PASTA', category: 'Pasta', notes: [], prices: { Studierende: 2.34, Bedienstete: 4.56 } }];
 export async function interceptOpal(context, info, use) {
-    const errors = [], requests = [], seen = [];
+    const errors = [], requests = [], seen = [], expected = [];
     const watch = page => { page.on('console', m => { if(m.type() === 'error') errors.push(m.text()); }); page.on('pageerror', e => errors.push(e.message)); };
     context.pages().forEach(watch); context.on('page', watch);
     context.on('requestfailed', r => requests.push(`${r.url()} ${r.failure()?.errorText}`));
@@ -29,11 +29,11 @@ export async function interceptOpal(context, info, use) {
         if(response.block || response.status === 404) { errors.push(`Unrouted request: ${r.url()}`); return route.abort(); }
         await route.fulfill(response);
     });
-    try { await use({ seen, slow: () => { slow = true; } }); }
+    try { await use({ seen, errors, slow: () => { slow = true; }, expectError: pattern => { expected.push(pattern); } }); }
     finally {
         await info.attach('browser-diagnostics', { body: JSON.stringify({errors, requests, seen}, null, 2), contentType: 'application/json' });
         await fs.writeFile(info.outputPath('diagnostics.json'), JSON.stringify({errors,requests,seen},null,2));
-        expect(errors, 'console errors and unrouted requests').toEqual([]);
-        expect(requests, 'failed requests').toEqual([]);
+        expect(errors.filter(e => !expected.some(p => p.test(e))), 'console errors and unrouted requests').toEqual([]);
+        expect(requests.filter(e => !expected.some(p => p.test(e))), 'failed requests').toEqual([]);
     }
 }

@@ -33,6 +33,8 @@ export function sortedList(model: ListModel, sort: Sort): ListModel {
 
 export interface GroupContext {
     pinned?: ReadonlySet<string>;
+    /** "An Goodtype senden" is on: PDF rows get the send button. */
+    goodtype?: boolean;
     done?: ReadonlyMap<string, number>;
     /** DOM key of the rowgroup (view.ts reconciles by it). */
     key: string;
@@ -98,7 +100,7 @@ function groupFiles(g: ListGroup, ctx: GroupContext): string {
     const prefix = ctx.grouped ? sharedPrefix(g.folders.flatMap(f => f.entries.map(e => e.name))) : 0;
     for (const f of g.folders) {
         if (f.label) out += `<div role="row" class="opal-course-folder"><span role="cell" class="c-icon">${ICON.folder}</span><span role="cell" class="c-folder" aria-colspan="${columnCount(ctx.cols) - 1}"><span class="opal-course-folder-name">${esc(f.label)}</span><span class="opal-course-folder-count"><span class="sr-only">${t('filesPrefix')}</span>${formatNumber(f.entries.length)}</span></span></div>`;
-        for (const e of f.entries) out += renderRow(e, { pinned: ctx.pinned, done: ctx.done, cols: ctx.cols, nested: !!f.label && ctx.grouped, group: g.id, prefix });
+        for (const e of f.entries) out += renderRow(e, { pinned: ctx.pinned, goodtype: ctx.goodtype, done: ctx.done, cols: ctx.cols, nested: !!f.label && ctx.grouped, group: g.id, prefix });
     }
     if (g.note) out += line(g.note, ctx.cols, ' is-note');
     return out;

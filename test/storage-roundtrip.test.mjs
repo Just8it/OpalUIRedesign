@@ -13,7 +13,7 @@ const staticFixture = {
  highlight:{title:'Blatt 4.pdf',url:url+'/file.pdf'},favoriteSnapshot:[{href:url,title:'Analysis',type:'course',moduleCode:'MA1'}],favoriteFingerprint:[url],
  mensa:{favoriteCanteenIds:[4,6],favoriteNames:['Pasta']},preload:{enabled:true},history:['analysis','blatt 4'],
  onboarding:{version:2,completedAt:time,choices:{course:true,preload:true,news:false,deadlines:true,mensa:true},accepted:{version:'2026-11-19',at:time}},refreshRequested:time,customizeRequested:{request:'appearance',at:time,tabId:7},
- enabled:false,language:'en',courseView:true,deadlines:true,reopen:true,explainRanking:true,downloadFiles:true,
+ enabled:false,language:'en',courseView:true,deadlines:true,reopen:true,explainRanking:true,downloadFiles:true,goodtypeHandoff:true,goodtypeConsent:{version:'2026-11-30',at:time},
  theme:{mode:'light',accent:'#123456'},layout:[{widgetId:'favorites',x:0,y:0,w:8,h:5,hidden:false}],
  courseLayout:{density:'normal',sidebar:false,columns:{type:true,size:false,modified:true}},
  calendarEvents:[{id:'exam',title:'Klausur',start:'2026-12-01T12:00:00.000Z',end:'2026-12-01T14:00:00.000Z',allDay:false,isDeadline:true,timeZone:'Europe/Berlin',exdates:[],location:'HS1',description:'Analysis',color:'#123456',createdAt:'2026-11-17T12:00:00.000Z'}],

@@ -66,6 +66,13 @@ export const keys = {
     reopen: bool('opalOnboardingRequested', false),
     explainRanking: bool('opalExplainRanking', false),
     downloadFiles: bool('opalDownloadFiles', false),
+    /** "An Goodtype senden". Counts only together with a current goodtypeConsent (see goodtypeEnabled).
+     *  Neither key is in IMPORT_VALIDATORS: consent is given in this browser, never restored from a backup. */
+    goodtypeHandoff: bool('opalGoodtypeHandoff', false),
+    goodtypeConsent: key<{ version: string; at: number } | undefined>('opalGoodtypeConsent', () => undefined, v => {
+        const o = object(v);
+        return typeof o.version === 'string' && typeof o.at === 'number' && Number.isFinite(o.at) ? { version: o.version, at: o.at } : undefined;
+    }),
     /** Interface language: 'auto' follows the browser (German for de-*, otherwise English). */
     language: key<LanguageSetting>('opalLanguage', () => 'auto', v => v === 'de' || v === 'en' || v === 'auto' ? v : 'auto'),
     theme: key('opalTheme_v1', () => ({ ...defaultTheme }), normaliseTheme),

@@ -176,3 +176,53 @@ suite('the options page puts exactly one of several open dashboards into edit mo
     expect((await first.locator('#opal-edit-toggle').count()) + (await second.locator('#opal-edit-toggle').count())).toBe(1);
     await expect.poll(() => app.context.serviceWorkers()[0].evaluate(async () => (await chrome.storage.local.get('opalCustomizeRequested')).opalCustomizeRequested)).toBeFalsy();
 });
+suite('Send to Goodtype: off by default, own consent, PDF rows only, downloads into Goodtype/ and fires the link', async ({app}) => {
+    const worker = app.context.serviceWorkers()[0];
+    const read = key => worker.evaluate(async key => (await chrome.storage.local.get(key))[key], key);
+    const options = await app.context.newPage(); await options.goto(`chrome-extension://${app.id}/options/options.html`);
+    const toggle = options.locator('#goodtypeToggle');
+    await expect(toggle).not.toBeChecked();
+    await toggle.click();
+    const dialog = options.locator('dialog.opal-dialog');
+    await expect(dialog).toContainText('OPAL Redesign: Übergabe an Goodtype einschalten?');
+    await expect(dialog.locator('#opal-dialog-text p')).toHaveCount(3);
+    await dialog.getByRole('button', {name:'Ausgeschaltet lassen'}).click();
+    await expect(toggle).not.toBeChecked();
+    expect(await read('opalGoodtypeConsent')).toBeUndefined(); expect(await read('opalGoodtypeHandoff')).toBeUndefined();
+
+    // Off: the course view renders no send button at all.
+    await app.storage({opalCourseViewEnabled:true});
+    const p = await app.context.newPage();
+    await p.addInitScript(() => { document.addEventListener('click', e => { const a = e.target instanceof Element ? e.target.closest('a') : null; if (a && a.href.startsWith('goodtype:')) window.__goodtype = a.href; }, true); });
+    await p.goto(course);
+    await expect(p.locator('#opal-course-progress')).toBeHidden({timeout:30000});
+    await p.locator('[data-nav="sec:2"]').click();
+    await expect(p.locator('.opal-course-row', {hasText:'Vorlesungsfolien'})).toBeVisible();
+    await expect(p.locator('[data-goodtype]')).toHaveCount(0);
+
+    await worker.evaluate(() => { self.__downloads = []; const original = chrome.downloads.download.bind(chrome.downloads); chrome.downloads.download = (options, cb) => { self.__downloads.push(options); return original(options, cb); }; });
+    await toggle.click();
+    await dialog.getByRole('button', {name:'Zustimmen und einschalten'}).click();
+    await expect(toggle).toBeChecked();
+    expect(await read('opalGoodtypeHandoff')).toBe(true);
+    // The open course view picks the change up without a reload; only the PDF row gets the button.
+    const send = p.locator('.opal-course-row', {hasText:'Vorlesungsfolien'}).locator('[data-goodtype]');
+    await expect(send).toHaveCount(1);
+    await expect(send).toHaveAttribute('aria-label', 'Vorlesungsfolien an Goodtype senden');
+    await send.focus(); await p.keyboard.press('Enter');
+    await expect(p.locator('#opal-course-status')).toHaveText('Download gestartet, Goodtype wird geöffnet …');
+    const link = await p.evaluate(() => window.__goodtype);
+    expect(link).toMatch(/^goodtype:\/\/import\?v=1&file=[0-9a-f]{16}\.pdf&course=123&courseTitle=[^&]+&title=Vorlesungsfolien&category=[a-z]+/);
+    expect(link).not.toContain('bildungsportal');
+    // Chromium tried to hand the link to the OS (no handler is installed on the test machine): not blocked for lack of user activation.
+    app.expectError(/Failed to launch 'goodtype:/); app.expectError(/^goodtype:\/\/import\?\S+ net::ERR_ABORTED$/);
+    await expect.poll(() => app.errors.some(e => /Failed to launch 'goodtype:/.test(e))).toBe(true);
+    const id = /file=([0-9a-f]{16})\.pdf/.exec(link)[1];
+    // Playwright stores downloads under its own names, so check what the extension asked the browser for.
+    expect(await worker.evaluate(() => self.__downloads)).toEqual([{url:'https://bildungsportal.sachsen.de/opal/auth/RepositoryEntry/123/CourseNode/2/Kapitel/folien.pdf', filename:`Goodtype/${id}.pdf`, saveAs:false, conflictAction:'uniquify'}]);
+
+    // Consent to an older text no longer counts: the switch shows off and asks again.
+    await worker.evaluate(async () => chrome.storage.local.set({opalGoodtypeConsent:{version:'2000-01-01',at:1}}));
+    await expect(toggle).not.toBeChecked();
+    await expect(p.locator('[data-goodtype]')).toHaveCount(0);
+});

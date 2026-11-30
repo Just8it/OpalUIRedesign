@@ -9,8 +9,9 @@ import { normaliseHome } from '../course/home/config.ts';
 import { normaliseProgress } from '../course/home/progress.ts';
 import { formatDate, formatNumber, initLocale, onLocaleChange } from '../i18n/index.ts';
 import { LEGAL_VERSION, LICENSE_URL, PRIVACY_URL, TERMS_URL, readAcceptance } from '../legal.ts';
-import { t, type PageMessageKey } from '../i18n/messages/pages.ts';
+import { GOODTYPE_CONSENT_VERSION, goodtypeEnabled, t, type PageMessageKey } from '../i18n/messages/pages.ts';
 import { confirmDialog } from './confirm.ts';
+import { dataCollectionSupported, hasGoodtypePermission, onGoodtypePermissionRemoved, requestGoodtypePermission } from '../core/goodtype-permission.ts';
 import { localizePage } from './localize.ts';
 let pageTheme: ThemeConfig = normaliseTheme(undefined);
 /** Accent presets of the Darstellung panel; any other colour reads as "Eigene". */
@@ -48,6 +49,7 @@ const enabledToggle = $('enabledToggle');
 const languageSelect = $<HTMLSelectElement>('languageSelect');
 const courseViewToggle = $('courseViewToggle');
 const downloadFilesToggle = $('downloadFilesToggle');
+const goodtypeToggle = $('goodtypeToggle');
 const preloadToggle = $('preloadToggle');
 const deadlinesToggle = $('deadlinesToggle');
 const explainRankingToggle = $('explainRankingToggle');
@@ -84,6 +86,41 @@ const plain = { to: (v: boolean) => v, from: (v: boolean) => v };
 bindSwitch(enabledToggle, keys.enabled, plain.to, plain.from, generalStatus, () => { courseViewToggle.disabled = !enabledToggle.checked; });
 bindSwitch(courseViewToggle, keys.courseView, plain.to, plain.from, generalStatus);
 bindSwitch(downloadFilesToggle, keys.downloadFiles, plain.to, plain.from, generalStatus);
+
+/* "An Goodtype senden": switching on needs its own consent, stored only after "Zustimmen und einschalten".
+ * The switch shows on only with consent to the current text, so an older consent asks again. */
+async function showGoodtype() {
+    const [on, consent, permitted] = await Promise.all([store.get(keys.goodtypeHandoff), store.get(keys.goodtypeConsent), hasGoodtypePermission()]);
+    goodtypeToggle.checked = goodtypeEnabled(on, consent) && permitted;
+}
+void showGoodtype();
+void dataCollectionSupported(); // warm the check so the permission request needs no await before it
+onGoodtypePermissionRemoved(() => { void showGoodtype(); });
+store.watch(keys.goodtypeHandoff, () => { void showGoodtype(); });
+store.watch(keys.goodtypeConsent, () => { void showGoodtype(); });
+goodtypeToggle.addEventListener('change', async () => {
+    const turnOn = goodtypeToggle.checked;
+    goodtypeToggle.checked = !turnOn;
+    try {
+        if (!turnOn) {
+            await store.set(keys.goodtypeHandoff, false);
+        } else {
+            if (!await confirmDialog({
+                title: 'optionsGoodtypeDialogTitle', message: 'optionsGoodtypeDialogText',
+                confirmLabel: 'optionsGoodtypeDialogConfirm', cancelLabel: 'optionsGoodtypeDialogCancel',
+                // Firefox: its own data-collection prompt, started inside the confirm click. Refused = nothing stored.
+                beforeConfirm: requestGoodtypePermission,
+            })) return;
+            await store.set(keys.goodtypeConsent, { version: GOODTYPE_CONSENT_VERSION, at: Date.now() });
+            await store.set(keys.goodtypeHandoff, true);
+        }
+        setStatus(null, generalStatus);
+    } catch {
+        setStatus('optionsSaveFailed', generalStatus);
+    } finally {
+        await showGoodtype();
+    }
+});
 bindSwitch(preloadToggle, keys.preload, v => v.enabled, enabled => ({ enabled }), searchStatus);
 bindSwitch(deadlinesToggle, keys.deadlines, plain.to, plain.from, searchStatus);
 bindSwitch(explainRankingToggle, keys.explainRanking, plain.to, plain.from, helpStatus);

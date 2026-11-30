@@ -2,6 +2,9 @@ import { isStableFileUrl } from './index-messages';
 import { store } from '../storage/store';
 import { keys } from '../storage/registry';
 import type { IndexNode } from './search/types';
+import { goodtypeEnabled } from '../i18n/messages/pages';
+import { isPdfFile } from './goodtype-link';
+import { hasGoodtypePermission, onGoodtypePermissionRemoved } from './goodtype-permission';
 
 let downloadPreferred = false;
 let downloadWatched = false;
@@ -55,6 +58,33 @@ export function installFileOpening(findParent: (url: string) => Promise<IndexNod
                 await store.set(keys.highlight, { title: name, url });
                 chrome.tabs.create({ url: parent.url }, done);
             }
+        }).catch(error => respond({ ok: false, error: String(error) }));
+        return true;
+    });
+}
+
+/* ── "An Goodtype senden" ──────────────────────────────────────
+ * Background half: downloads one PDF into Downloads/Goodtype/<id>.pdf and answers once the
+ * download has started. The content script fires the goodtype:// link itself, inside the click.
+ * Same checks as opal-open-file (this extension only, stable OPAL file URL), plus: PDF only,
+ * a well-formed id, and only while the feature is on with current consent. */
+export function installGoodtypeDownload(): void {
+    // Firefox: a revoked data-collection permission (about:addons) switches the feature off for every page,
+    // also when it was revoked while the background was asleep.
+    const switchOff = () => { void store.set(keys.goodtypeHandoff, false).catch(() => undefined); };
+    onGoodtypePermissionRemoved(switchOff);
+    void Promise.all([store.get(keys.goodtypeHandoff), hasGoodtypePermission()]).then(([on, permitted]) => { if (on && !permitted) switchOff(); }).catch(() => undefined);
+    chrome.runtime.onMessage.addListener((message, sender, respond) => {
+        if (message?.type !== 'opal-goodtype-download') return false;
+        if (sender.id !== chrome.runtime.id || !isStableFileUrl(message.url) || !/^[0-9a-f]{16}$/.test(message.id ?? '')) return false;
+        const url = new URL(message.url, 'https://bildungsportal.sachsen.de').href;
+        if (!isPdfFile(undefined, url)) { respond({ ok: false, error: 'not a PDF' }); return false; }
+        void Promise.all([store.get(keys.goodtypeHandoff), store.get(keys.goodtypeConsent), hasGoodtypePermission()]).then(([on, consent, permitted]) => {
+            if (!goodtypeEnabled(on, consent) || !permitted) { respond({ ok: false, error: 'Goodtype hand-off is off' }); return; }
+            chrome.downloads.download({ url, filename: `Goodtype/${message.id}.pdf`, saveAs: false, conflictAction: 'uniquify' }, downloadId => {
+                const error = chrome.runtime.lastError;
+                respond(error || downloadId === undefined ? { ok: false, error: error?.message ?? 'download failed' } : { ok: true, downloadId });
+            });
         }).catch(error => respond({ ok: false, error: String(error) }));
         return true;
     });

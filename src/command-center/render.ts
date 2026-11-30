@@ -9,9 +9,12 @@ import { type IndexNode, type SearchResult } from '../core/search-engine';
 import { PROGRESS_DONE_VISIBLE_MS, describeProgress, type IndexProgress } from '../core/index-progress';
 
 import { escapeAttr, escapeHtml, safeHref } from '../utils';
+import { isPdfFile } from '../core/goodtype-link';
 
 export function createResultRenderer(context: {
     readonly explainRanking: boolean;
+    /** "An Goodtype senden" is on: PDF results get the send button. */
+    readonly goodtype: boolean;
     isSyntheticNode(node: IndexNode): boolean;
 }) {
     const CLOCK_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
@@ -129,6 +132,7 @@ export function createResultRenderer(context: {
             ${context.explainRanking && !context.isSyntheticNode(n) ? `<span class="opal-cmd-explanation">${t('resultScore', { score: formatNumber(r.score, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false }) })}<br>${r.explanation.map(escapeHtml).join('<br>')}</span>` : ''}
           </span>
           </a>
+          ${context.goodtype && n.type === 'file' && isPdfFile(n.fileExtension, n.url) ? `<button type="button" class="opal-btn opal-cmd-folder opal-cmd-goodtype" data-goodtype="true" aria-label="${escapeAttr(t('resultSendToGoodtype', { title: n.title }))}" title="${t('resultGoodtype')}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>` : ''}
           ${n.type === 'file' && n.parentId ? `<button type="button" class="opal-btn opal-cmd-folder" data-folder="true" aria-label="${t('resultOpenParent')}">${t('resultFolder')}</button>` : ''}
           ${meta ? `<span class="opal-cmd-meta">${escapeHtml(meta)}</span>` : ''}
         </div>`;

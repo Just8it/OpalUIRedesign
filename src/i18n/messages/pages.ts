@@ -1,5 +1,14 @@
 import { defineMessages, LOCALE_NAMES } from '../core.ts';
 
+/** Version of the "An Goodtype senden" consent text (optionsGoodtypeDialog* below).
+ *  Change it whenever that text changes: older consent then no longer counts and the switch asks again. */
+export const GOODTYPE_CONSENT_VERSION = '2026-11-30';
+
+/** The hand-off counts as on only with the switch on AND consent to the current text. */
+export function goodtypeEnabled(on: boolean, consent: { version: string } | undefined): boolean {
+    return on && consent?.version === GOODTYPE_CONSENT_VERSION;
+}
+
 export const t = defineMessages({
     optionsTitle: 'Einstellungen · OPAL Redesign',
     optionsHeading: 'Einstellungen',
@@ -10,6 +19,12 @@ export const t = defineMessages({
     optionsCourseViewDesc: 'Kurse als eine Seite mit allen Dateien. Über „Originalansicht“ kommst du jederzeit zurück.',
     optionsDownloadFiles: 'Dateien direkt herunterladen',
     optionsDownloadFilesDesc: 'Suche und Kursansicht laden Dateien sofort herunter. Aus: Die Kursansicht öffnet die Datei im Browser, die Suche zeigt sie in ihrem OPAL-Ordner.',
+    optionsGoodtype: 'An Goodtype senden',
+    optionsGoodtypeDesc: 'Zeigt bei PDF-Dateien „An Goodtype senden“. Übergibt Datei und Kursangaben nur an Goodtype auf diesem Gerät.',
+    optionsGoodtypeDialogTitle: 'OPAL Redesign: Übergabe an Goodtype einschalten?',
+    optionsGoodtypeDialogText: 'Wenn du bei einer PDF-Datei „An Goodtype senden“ auswählst, lädt dein Browser diese Datei mit deiner bestehenden OPAL-Sitzung in den Unterordner „Goodtype“ deines Downloadordners herunter. Anschließend übergibt OPAL Redesign einen Verweis auf diese lokale Datei sowie Kursname, Kurs-ID, Dateititel und, soweit vorhanden, Kategorie und Eintragsnummer an Goodtype auf diesem Gerät.\n\nGoodtype ist ein eigenständiges Programm und muss installiert und für diese Funktion aktiviert sein. Es fragt vor dem Einfügen in ein Notebook nach. Die Übergabe an Goodtype erfolgt lokal, ohne Upload an einen Server. Goodtype erhält keine OPAL-Adresse, Zugangsdaten oder Sitzungsdaten.\n\nDie Funktion ist freiwillig und standardmäßig ausgeschaltet. Du kannst sie jederzeit ausschalten; bereits heruntergeladene Dateien und eingefügte Notebook-Inhalte bleiben erhalten. Nutze sie nur für Inhalte, die du für deinen eigenen Gebrauch herunterladen und verwenden darfst.',
+    optionsGoodtypeDialogConfirm: 'Zustimmen und einschalten',
+    optionsGoodtypeDialogCancel: 'Ausgeschaltet lassen',
     optionsLanguage: 'Sprache',
     optionsLanguageDesc: 'Automatisch folgt der Sprache deines Browsers. Offene OPAL-Tabs übernehmen die Änderung beim nächsten Laden.',
     optionsLanguageAuto: 'Automatisch',
@@ -155,6 +170,12 @@ export const t = defineMessages({
     optionsCourseViewDesc: 'See all course files on one page. You can switch back anytime using “Original view”.',
     optionsDownloadFiles: 'Download files directly',
     optionsDownloadFilesDesc: 'Search and course view download files immediately. When off, course view opens the file in your browser and search shows it in its OPAL folder.',
+    optionsGoodtype: 'Send to Goodtype',
+    optionsGoodtypeDesc: 'Shows “Send to Goodtype” on PDF files. Passes the file and course details only to Goodtype on this device.',
+    optionsGoodtypeDialogTitle: 'OPAL Redesign: enable handoff to Goodtype?',
+    optionsGoodtypeDialogText: 'When you select “Send to Goodtype” for a PDF, your browser downloads that file using your existing OPAL session into the “Goodtype” subfolder of your download folder. OPAL Redesign then passes a reference to that local file, the course name, course ID, file title and, where available, category and item number to Goodtype on this device.\n\nGoodtype is a separate program and must be installed and enabled for this feature. It asks before inserting the file into a notebook. The handoff to Goodtype is local, without uploading to a server. Goodtype receives no OPAL URL, credentials or session data.\n\nThis feature is optional and off by default. You can turn it off at any time; files already downloaded and content already inserted into notebooks remain. Use it only for content you are permitted to download and use for your own purposes.',
+    optionsGoodtypeDialogConfirm: 'Agree and enable',
+    optionsGoodtypeDialogCancel: 'Keep disabled',
     optionsLanguage: 'Language',
     optionsLanguageDesc: 'Automatic follows your browser’s language. Open OPAL tabs use the new language the next time they load.',
     optionsLanguageAuto: 'Automatic',

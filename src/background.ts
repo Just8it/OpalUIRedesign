@@ -5,12 +5,13 @@ import { t } from './i18n/messages/pages.ts';
 
 const localeReady = initLocale();
 
-import { installFileOpening } from './core/file-opening';
+import { installFileOpening, installGoodtypeDownload } from './core/file-opening';
 installFileOpening(async url => {
     const idx = await ensureLoaded();
     const node = idx.get(url) ?? idx.get(new URL(url).pathname);
     return node?.parentId ? idx.get(node.parentId) : undefined;
 });
+installGoodtypeDownload();
 import { installOpalCoordinator } from './opal/background';
 installOpalCoordinator();
 import { installCustomizeRequests } from './customize-requests';
