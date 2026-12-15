@@ -13,6 +13,7 @@
 import { store } from './storage/store';
 import { keys } from './storage/registry';
 import { goodtypeEnabled } from './i18n/messages/pages';
+import { materialTitle } from './course/material-title';
 import { buildGoodtypeLink, goodtypeCourseId, newHandoffId, type GoodtypeLinkInput } from './core/goodtype-link';
 import { isStableFileUrl } from './core/index-messages';
 
@@ -51,6 +52,7 @@ export function onGoodtypeChange(fn: () => void): () => void {
 export interface GoodtypeSend extends Omit<GoodtypeLinkInput, 'id' | 'courseId'> {
     /** Stable OPAL file URL; used only for the browser's own download, never put in the link. */
     url: string;
+    folderPath?: string[];
     /** RepositoryEntry id, or an IndexNode courseId path it is read from. */
     courseId: string;
 }
@@ -62,10 +64,10 @@ export function sendToGoodtype(item: GoodtypeSend): Promise<{ ok: true } | { ok:
         if (!active || !courseId || !isStableFileUrl(item.url)) { resolve({ ok: false, error: 'not available' }); return; }
         const id = newHandoffId();
         let link: string;
-        try { link = buildGoodtypeLink({ id, courseId, courseTitle: item.courseTitle, title: item.title, category: item.category, item: item.item }); }
+        try { link = buildGoodtypeLink({ id, courseId, courseTitle: item.courseTitle, title: materialTitle(item.title, item.category, item.item, item.folderPath), category: item.category, item: item.item }); }
         catch (error) { resolve({ ok: false, error: String(error) }); return; }
         try {
-            chrome.runtime.sendMessage({ type: 'opal-goodtype-download', url: item.url, id }, reply => {
+            chrome.runtime.sendMessage({ type: 'opal-goodtype-download', url: item.url, id, courseId }, reply => {
                 const error = chrome.runtime.lastError;
                 if (error || !reply?.ok) { resolve({ ok: false, error: error?.message || reply?.error || 'download failed' }); return; }
                 // Fired as soon as the download has started: Goodtype waits for the file to finish.

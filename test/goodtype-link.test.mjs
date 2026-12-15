@@ -2,6 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildGoodtypeLink, newHandoffId, goodtypeCategory, goodtypeCourseId, isPdfFile, GOODTYPE_MAX_LINK } from '../src/core/goodtype-link.ts';
 
+import { materialTitle } from '../src/course/material-title.ts';
+
+test('Goodtype and the course overview keep topic titles and concise sheet numbers', () => {
+    assert.equal(materialTitle('aero1_A07.pdf','exercise',7,['Aufgaben']), 'Übung 7');
+    assert.equal(materialTitle('VL03_Profiltheorie.pdf','lecture',3), 'Vorlesung 3 – Profiltheorie');
+    assert.equal(materialTitle('slides.pdf','lecture',undefined,['Folien','Profiltheorie']), 'Vorlesung – Profiltheorie');
+    assert.equal(materialTitle('Grenzschichten.pdf','exercise'), 'Übung – Grenzschichten');
+    assert.equal(materialTitle('Vorlesung 4: Profiltheorie','lecture',4), 'Vorlesung 4: Profiltheorie');
+    assert.equal(materialTitle('Vorlesungsfolien','lecture'), 'Vorlesungsfolien');
+});
+
 const id = '0123456789abcdef';
 const base = { id, courseId: '10968662020', courseTitle: 'Aerodynamik', title: 'Kapitel 1' };
 const params = link => {

@@ -41,7 +41,7 @@ async function loadScraped(): Promise<void> {
     cachedScraped = scrapedEnabled ? await loadScrapedDeadlines() : [];
 }
 
-async function ensureLoaded(): Promise<void> {
+export async function ensureLoaded(): Promise<void> {
     if (eventsLoaded) return;
     const [raw] = await Promise.all([loadCalendarEvents(), loadScraped()]);
     const now  = new Date();

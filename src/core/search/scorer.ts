@@ -7,15 +7,15 @@ import { t } from '../../i18n/messages/search.ts';
 
 type MessageKey = Parameters<typeof t>[0];
 
-export function scoreNode(d: Derived, q: Query, options: SearchOptions): SearchResult | undefined {
+export function scoreNode(d: Derived, q: Query, options: SearchOptions, explain = true): SearchResult | undefined {
     const { node } = d;
     if ((q.type && node.type !== q.type) || (q.extension && d.fileExtension !== q.extension)) return;
     let score = 0;
     let matched = 0;
-    const steps: [key: MessageKey, weight: number, params?: Params][] = [];
+    const steps: [key: MessageKey, weight: number, params?: Params][] | undefined = explain ? [] : undefined;
     const add = (key: MessageKey, weight: number, params?: Params): void => {
         score += weight;
-        steps.push([key, weight, params]);
+        steps?.push([key, weight, params]);
     };
     const semantic = q.intent.category !== undefined || q.intent.number?.includes('.');
     const tokens = semantic ? q.intent.rest : q.tokens;
@@ -83,7 +83,7 @@ export function scoreNode(d: Derived, q: Query, options: SearchOptions): SearchR
     let context = 0;
     const contextAdd = (key: MessageKey, weight: number): void => {
         context += weight;
-        steps.push([key, weight]);
+        steps?.push([key, weight]);
     };
     if (options.activeCourseId && node.courseId === options.activeCourseId) contextAdd('scoreActiveCourse', 8);
     if (node.type === 'file') contextAdd('scoreFilePreference', 4);
@@ -100,12 +100,11 @@ export function scoreNode(d: Derived, q: Query, options: SearchOptions): SearchR
     if (d.semesters.some(s => s.kind === (summer ? 'summer' : 'winter') && s.year === year)) contextAdd('scoreCurrentSemester', 2);
     if (node.source === 'catalog' && node.visitCount === 0) contextAdd('scoreCatalogOnly', -1);
     add('scoreContextTotal', Math.max(-1, Math.min(9, context)));
+    // During ranking the index owns the node and path. Copy only the final results.
+    if (!steps) return {node, path:d.pathTitles, score, explanation:[]};
     return {
         node: { ...node }, path: [...d.pathTitles], score,
-        // Only the ranked results need translated explanation text.
-        get explanation() {
-            return steps.map(([key, weight, params]) => t(key, { ...params, weight: `${weight >= 0 ? '+' : ''}${weight}` }));
-        },
+        explanation: steps.map(([key, weight, params]) => t(key, { ...params, weight: `${weight >= 0 ? '+' : ''}${weight}` })),
     };
 }
 
@@ -116,10 +115,13 @@ export function frecency(node: IndexNode, now: number): number {
 export function rank(results: SearchResult[], limit: number): SearchResult[] {
     results.sort((a, b) => b.score - a.score || a.path.length - b.path.length || a.node.title.localeCompare(b.node.title) || a.node.id.localeCompare(b.node.id));
     const seen = new Set<string>();
-    return results.filter(r => {
+    const ranked: SearchResult[] = [];
+    for (const r of results) {
+        if (ranked.length >= limit) break;
         const key = r.node.url.split('?')[0].replace(/\/+$/, '');
-        if (seen.has(key)) return false;
+        if (seen.has(key)) continue;
         seen.add(key);
-        return true;
-    }).slice(0, Math.max(0, limit));
+        ranked.push(r);
+    }
+    return ranked;
 }

@@ -1,5 +1,6 @@
 /* ━━ Courses Widget (Enrolled) ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
+import { cardMenu, cardPrefs } from './course-cards';
 import { t } from '../i18n/messages/widgets.ts';
 import type { Widget, CourseItem } from '../types.ts';
 import { escapeHtml, safeHref } from '../utils';
@@ -33,10 +34,10 @@ export const coursesWidget: Widget<CourseItem[]> = {
         </div>`;
         }
 
-        const rows = items.slice(0, 12).map(item => `
+        const rows = items.map(item => cardMenu(item, `
         <a href="${safeHref(item.href)}" class="opal-row" title="${escapeHtml(item.title)}">
-          <span class="opal-row-title">${escapeHtml(item.title)}</span>
-        </a>`).join('');
+          <span class="opal-row-title">${escapeHtml(cardPrefs(item).name || item.title)}</span>
+        </a>`, false)).join('');
 
         return `<div class="flex flex-col">${rows}</div>`;
     },

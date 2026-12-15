@@ -1,15 +1,11 @@
 import { sectionTitle } from '../tree.ts';
-import { t } from '../../i18n/messages/course.ts';
-import { localeTag } from '../../i18n/core.ts';
+import { materialTitle, topicFolder } from '../material-title.ts';
 import type { CourseEntry } from '../types.ts';
-import { CATEGORY_LABEL, itemNumber, pairSolutions } from '../find/index.ts';
+import { itemNumber, pairSolutions } from '../find/index.ts';
 import type { Located } from '../find/types.ts';
 import type { BlockSource, Unit } from './types.ts';
 
 const natural = new Intl.Collator('de', { numeric: true, sensitivity: 'base' });
-const fold = (s: string) => s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
-// Only category containers are transparent. Topic folders remain whole units.
-const container = (s: string) => /^(aufgabe|aufgaben|aufgabenstellung|aufgabenstellungen|loesung|loesungen|musterloesung|musterloesungen|uebung|uebungen|rechenuebungen|folien|skript|skripte|vorlesung|vorlesungen|vorlesungsunterlagen|lecture|slides|solution|solutions|exercise|exercises)$/i.test(fold(s).trim());
 const variant = (e: CourseEntry) => /(?:notizseiten|plus|neu)(?:\b|_)/i.test(e.title + ' ' + (e.fileName ?? '')) ? 1 : 0;
 
 /** Page ordered entries behind a source, including exercise solutions. */
@@ -31,13 +27,12 @@ function numberOf(i: Located): number | undefined {
 
 export function buildUnits(source: BlockSource, located: Located[]): Unit[] {
     const items = sourceEntries(source, located);
-    const formatNumber = new Intl.NumberFormat(localeTag()).format;
     const groups = new Map<string, { items: Located[]; folder?: string[]; extra: boolean }>();
     for (const original of items) {
         const i = { ...original, number: numberOf(original) };
         const root = source.type === 'folder' ? source.folderPath.length : 0;
         const relative = i.entry.folderPath.slice(root);
-        const firstTopic = relative.findIndex(p => !container(p));
+        const firstTopic = topicFolder(relative);
         // Additional exercise containers carry a separate numbered sequence.
         const extra = firstTopic >= 0 && /^zusatzaufgaben?$/i.test(relative[firstTopic]);
         const folder = firstTopic >= 0 && !extra ? i.entry.folderPath.slice(0, root + firstTopic + 1) : undefined;
@@ -52,10 +47,11 @@ export function buildUnits(source: BlockSource, located: Located[]): Unit[] {
         const first = group.items[0];
         if (group.folder) {
             const entries = group.items.map(i => i.entry).sort((a, b) => variant(a) - variant(b) || natural.compare(a.title, b.title));
-            const title = group.folder[group.folder.length - 1];
+            const title = materialTitle(first.entry.title, first.category, first.number, group.folder.slice(-1));
+            const folderTitle = group.folder[group.folder.length - 1];
             units.push({ order: order.get(first.entry) ?? 0, unit: {
                 key: `${first.section.nodeId}|f|${group.folder.map(encodeURIComponent).join('/')}`,
-                title, number: itemNumber({ ...first.entry, title, fileName: '', folderPath: [] }),
+                title: source.type === 'folder' || first.category === 'other' ? folderTitle : title, number: itemNumber({ ...first.entry, title: folderTitle, fileName: '', folderPath: [] }),
                 entries, solutions: [], location: [sectionTitle(first.section), ...group.folder.slice(0, -1)].join(' › '),
                 state: 'upcoming', hasNew: entries.some(e => e.isNew),
             } });
@@ -67,8 +63,7 @@ export function buildUnits(source: BlockSource, located: Located[]): Unit[] {
             const key = i.number === undefined ? `${i.section.nodeId}|u|${i.entry.url}` : `${i.section.nodeId}|n|${category}|${i.number}${group.extra ? '|extra' : ''}`;
             let unit = numbered.get(key);
             if (!unit) {
-                const lecturerLabel = /^(?:vorlesung|übung|uebung)\s*\d+\s*[:–-]/i.test(i.entry.title);
-                unit = { key, title: lecturerLabel || i.number === undefined ? i.entry.title : t('numberedUnit', { title: group.extra ? t('extraExercise') : CATEGORY_LABEL[category], number: formatNumber(i.number) }),
+                unit = { key, title: materialTitle(i.entry.title, category, i.number, group.extra ? ['Zusatzaufgaben'] : []),
                     number: i.number, entries: [], solutions: [], location: [sectionTitle(i.section), ...i.entry.folderPath].join(' › '), state: 'upcoming', hasNew: false };
                 numbered.set(key, unit);
                 units.push({ unit, order: order.get(i.entry) ?? 0 });

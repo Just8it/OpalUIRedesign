@@ -311,7 +311,7 @@ function _openCommandCenter(initialQuery: string): void {
         const solution = n && pairedSolution(n, solutionNodes);
         if (!solution) return;
         void recordVisit(solution.id);
-        void openFile(solution.url).then(handled => { if (!handled) window.location.assign(solution.url); });
+        void openFile(solution.url, { courseId: solution.courseId }).then(handled => { if (!handled) window.location.assign(solution.url); });
         close();
     };
     let results: SearchResult[]   = [];
@@ -535,7 +535,10 @@ function _openCommandCenter(initialQuery: string): void {
             if (!hit || send.getAttribute('aria-busy') === 'true') return;
             const item = /^\d{1,4}$/.test(hit.node.itemNumber ?? '') ? Number(hit.node.itemNumber) : undefined;
             send.setAttribute('aria-busy', 'true');
-            void sendToGoodtype({ url: hit.node.url, courseId: hit.node.courseId, courseTitle: hit.path[0] ?? '', title: hit.node.title, category: hit.node.category, item }).then(result => {
+            const folderPath = hit.node.parentId?.split('/__folder/').slice(1).map(part => {
+                try { return decodeURIComponent(part); } catch { return part; }
+            });
+            void sendToGoodtype({ folderPath, url: hit.node.url, courseId: hit.node.courseId, courseTitle: hit.path[0] ?? '', title: hit.node.title, category: hit.node.category, item }).then(result => {
                 send.removeAttribute('aria-busy');
                 const message = result.ok ? t('resultGoodtypeStarted') : t('resultGoodtypeFailed', { reason: result.error });
                 send.classList.add(result.ok ? 'is-sent' : 'is-failed');

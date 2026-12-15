@@ -1,5 +1,5 @@
 import { store } from '../storage/store.ts';
-import { keys, normaliseTheme } from '../storage/registry.ts';
+import { families, keys, normaliseTheme } from '../storage/registry.ts';
 import { storageAdmin } from '../storage/admin.ts';
 import type { ThemeConfig } from '../theme.ts';
 import type { IndexNode } from '../core/search/types.ts';
@@ -269,6 +269,9 @@ function renderStats() {
 
 /** Keys that carry per-course data: pattern, normaliser applied on export and import, shape check. */
 const COURSE_IMPORTS: [RegExp, (value: unknown) => unknown, (value: unknown) => boolean][] = [
+    [/^opalCourseCards$/, keys.courseCards.normalise, value => object(value)],
+    [/^opalCourseScroll_\d+$/, families.scroll('0').normalise, value => Number.isFinite(value)],
+    [/^opalCourseDownloads_\d+$/, families.downloads('0').normalise, value => object(value)],
     [/^opalCourseHome_[^\s]+$/i, value => normaliseHome(value), value => object(value) && Array.isArray(value.blocks)],
     [/^opalCourseProgress_[^\s]+$/i, normaliseProgress, value => object(value)],
 ];

@@ -32,6 +32,12 @@ test('name halves touch; solution is a sibling link; opened and new have text la
     assert.match(html, /<\/a><\/span>\s*<span role="cell" class="c-act"><a class="opal-course-solution"/);
     assert.match(renderRow({ ...row, entry: { ...file, url: 'javascript:alert(1)' } }, { cols, nested: false, group: '42' }), /href="#"/);
 });
+test('a later revision shows Updated instead of a stale checkmark', () => {
+    const html = renderRow({ ...row, entry: {...file, modified:200}, openedAt:100 }, { cols, nested:false, group:'42' });
+    assert.match(html, /Aktualisiert/);
+    assert.doesNotMatch(html, /opal-course-opened/);
+});
+
 test('groups render loading, error, note, folders, upload and collapse', () => {
     const html = renderGroup({ ...group, canUpload: true, note: 'Weitere Seiten in OPAL' }, ctx);
     for (const text of ['Lehrunterlagen', 'Kapitel 2', 'Abgabeordner', 'Hochladen', 'Weitere Seiten in OPAL']) assert.ok(html.includes(text));

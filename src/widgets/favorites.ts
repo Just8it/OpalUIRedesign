@@ -1,5 +1,7 @@
 /* ━━ Favorites Widget (Bookmarks) ━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 
+import { cardMenu, cardPrefs, cardCount } from './course-cards';
+import { t as courseLabel } from '../i18n/messages/course';
 import { t } from '../i18n/messages/widgets.ts';
 import type { Widget, CourseItem } from '../types.ts';
 import { escapeHtml, safeHref } from '../utils';
@@ -104,7 +106,7 @@ export const favoritesWidget: Widget<CourseItem[]> = {
   },
 
   render(data: CourseItem[], widgetH?: number, widgetW?: number): string {
-    const items = data as CourseItem[];
+    const items = [...data];
     if (items.length === 0) {
       return `
         <div class="opal-empty">
@@ -142,6 +144,8 @@ export const favoritesWidget: Widget<CourseItem[]> = {
 
     // Sort items: 1) Active today, 2) Original order
     items.sort((a, b) => {
+      const rank = (cardPrefs(a).rank ?? Infinity) - (cardPrefs(b).rank ?? Infinity);
+      if (rank) return rank;
       const aActive = activeCourseTitles.has(a.title);
       const bActive = activeCourseTitles.has(b.title);
       if (aActive && !bActive) return -1;
@@ -149,31 +153,35 @@ export const favoritesWidget: Widget<CourseItem[]> = {
       return originalIndexMap.get(a.title)! - originalIndexMap.get(b.title)!;
     });
 
-    const cards = items.map((item) => {
+    const renderCard = (item: CourseItem) => {
+      const custom = cardPrefs(item);
+      const count = cardCount(item);
       const origi = originalIndexMap.get(item.title) || 0;
       const [color] = COURSE_GRADIENTS[origi % COURSE_GRADIENTS.length];
-      const displayTitle = displayCourseTitle(item.title, item.moduleCode);
+      const displayTitle = custom.name || displayCourseTitle(item.title, item.moduleCode);
       const isActive = currentHref && item.href.includes(currentHref);
       const isHasEventToday = activeCourseTitles.has(item.title);
       const state = isActive
         ? `<span class="fav-active-indicator">${t('favoritesActive')}</span>`
         : isHasEventToday ? `<span class="fav-event-indicator">${t('sharedToday')}</span>` : '';
       const code = item.moduleCode ? `<span class="fav-badge">${escapeHtml(item.moduleCode)}</span>` : '';
-      const meta = code || state ? `<span class="fav-card-meta">${code}${state}</span>` : '';
+      const meta = count || code || state ? `<span class="fav-card-meta">${count ? `<span class="fav-event-indicator">${count} · ${courseLabel('fileChanged')}</span>` : ''}${code}${state}</span>` : '';
 
-      return `
-        <a href="${safeHref(item.href)}"
+      return cardMenu(item, `
+        <a draggable="false" href="${safeHref(item.href)}"
            class="fav-card${isActive ? ' fav-card-active' : ''}"
            title="${escapeHtml(item.title)}">
-          <span class="opal-swatch" style="background:${color}" aria-hidden="true"></span>
+          <span class="opal-swatch" style="background:${custom.color ?? color}" aria-hidden="true"></span>
           <span class="fav-card-text">
             <span class="fav-card-title">${escapeHtml(displayTitle)}</span>
             ${meta}
           </span>
-        </a>`;
-    }).join('');
+        </a>`, true);
+    };
+    const cards = items.filter(item => !cardPrefs(item).archived).map(renderCard).join('');
+    const archived = items.filter(item => cardPrefs(item).archived).map(renderCard).join('');
 
     const density = estimateDensity(items.length, widgetH, widgetW);
-    return `<div class="fav-grid fav-density-${density}">${cards}</div>`;
+    return `<div class="fav-grid fav-density-${density}">${cards}</div>${archived ? `<details class="opal-card-archive"><summary>${courseLabel('fileArchived')}</summary>${archived}</details>` : ''}`;
   },
 };

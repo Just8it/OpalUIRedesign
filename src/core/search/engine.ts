@@ -59,15 +59,20 @@ export function createSearchIndex(): SearchIndex {
             const q = parseQuery(raw);
             if (q.empty) return [];
             const hits = [];
+            const scoring = { ...options, now: options.now ?? Date.now() };
             for (const d of derived.values()) {
                 if (options.courseId && d.node.courseId !== options.courseId) continue;
                 if (options.excludeCatalog && d.node.source === 'catalog') continue;
-                const hit = scoreNode(d, q, options);
+                const hit = scoreNode(d, q, scoring, false);
                 if (hit) hits.push(hit);
             }
             // Partial matches (negative score) are only worth showing when nothing matches fully.
             const full = hits.filter(h => h.score > 0);
-            return rank(full.length ? full : hits, options.limit ?? 8).map(hit => ({ ...hit }));
+            return rank(full.length ? full : hits, options.limit ?? 8).flatMap(hit => {
+                const d = derived.get(hit.node.id);
+                const result = d && scoreNode(d, q, scoring);
+                return result ? [result] : [];
+            });
         },
         recents(limit = 8, now = Date.now()) {
             const hits = [];

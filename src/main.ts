@@ -12,10 +12,13 @@ import { startOnboarding } from './onboarding';
 
 import type { DashboardState, CourseItem } from './types';
 import { loadLayout, saveLayout, getDefaultLayout, revealWhatsNew } from './layout.ts';
+import { initCourseCards } from './widgets/course-cards';
+import { openInbox, refreshInboxFiles } from './widgets/inbox';
 import { scrapeUserInfo, buildTopbar } from './topbar';
 import { buildWidgetGrid } from './grid';
 import { safeClick, confirmDialog } from './settings';
 import { clickNativeComponent, NATIVE_COMPONENTS } from './native-controls';
+import { nativeFooterAnchor } from './native-links.ts';
 import { WIDGETS } from './widgets/index';
 import { initNews } from './widgets/neuigkeiten';
 import { initWhatsNew } from './widgets/whats-new';
@@ -79,7 +82,8 @@ const NATIVE_USER_MENU_ALIASES: Record<string, string[]> = {
     'profil': ['profil', 'profileinstellungen'],
     'einstellungen': ['einstellungen', 'systemeinstellungen'],
     'anzeige': ['anzeige', 'anzeigeeinstellungen'],
-    'neuigkeiten': ['neuigkeiten', 'abonnements'],
+    'neuigkeiten': ['neuigkeiten und einladungen', 'neuigkeiten'],
+    'abonnements': ['abonnements verwalten', 'abonnements'],
     'persönlicher kalender': ['persönlicher kalender', 'persoenlicher kalender', 'kalender'],
 };
 
@@ -212,6 +216,11 @@ function bindTopbarControls(onCustomize: () => void): void {
             });
             userBtn.setAttribute('aria-expanded', String(open));
         };
+        userDropdown.querySelector('[data-action="inbox"]')?.addEventListener('click', () => {
+            setMenuOpen(false);
+            const root = document.getElementById(ROOT_ID);
+            if (root) openInbox(root);
+        });
         userDropdown.querySelector('[data-action="extension-options"]')?.addEventListener('click', () => {
             setMenuOpen(false); void openExtensionOptions();
         });
@@ -252,6 +261,19 @@ function bindTopbarControls(onCustomize: () => void): void {
         // A keyboard activation closes the menu: put focus back on the avatar instead of a hidden row.
         userDropdown.addEventListener('click', e => { if (e.detail === 0 && (e.target as Element).closest('[role="menuitem"]')) userBtn.focus(); });
 
+        // Links (user guide, legal pages) leave in a new tab: close the menu behind them.
+        userDropdown.querySelectorAll<HTMLElement>('a[role="menuitem"]').forEach(link => {
+            link.addEventListener('click', () => setMenuOpen(false));
+        });
+        // Footer pages OPAL opens with a script (Nutzungsbedingungen, Barrierefreiheit): click the hidden original.
+        userDropdown.querySelectorAll<HTMLElement>('[data-opal-footer]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                setMenuOpen(false);
+                const native = nativeFooterAnchor(Number(btn.dataset.opalFooter), btn.dataset.opalFooterLabel ?? '');
+                if (native) safeClick(native);
+            });
+        });
+
         // "Startseite anpassen" / "Anpassen beenden" item
         userDropdown.querySelector('[data-action="customize"]')?.addEventListener('click', () => {
             setMenuOpen(false);
@@ -270,6 +292,12 @@ function bindTopbarControls(onCustomize: () => void): void {
                 if (normalizeMenuText(action) === 'abmelden') {
                     const logout = document.querySelector<HTMLElement>('a[title="Abmelden"]');
                     if (logout) { safeClick(logout); return; }
+                }
+                // "Problem melden" sits in OPAL's help menu, outside the user menu searched below.
+                if (normalizeMenuText(action) === 'problem melden' && !clickNativeComponent(NATIVE_COMPONENTS['problem melden'])) {
+                    const report = document.querySelector<HTMLElement>('.page-header-container a[title="Problem melden"]');
+                    if (report) safeClick(report);
+                    return;
                 }
                 if (clickNativeComponent(NATIVE_COMPONENTS[normalizeMenuText(action)] ?? [])) return;
                 const match = findNativeUserMenuItem(action, fallbackTitle);
@@ -322,7 +350,7 @@ function render(): void {
     }
 
     const user = scrapeUserInfo();
-    const topbar = buildTopbar(user, state.editMode);
+    const topbar = buildTopbar(user, state.editMode, { inbox: true });
     const gridHtml = buildWidgetGrid(state.layout, WIDGETS, state.editMode);
 
     root.lang = localeTag();
@@ -572,8 +600,9 @@ async function init(): Promise<void> {
         await localeReady;
 
         state.layout = await loadLayout(await waitForPortletOrders());
+        await initCourseCards(() => updateWidgetsContent(new Set(['favorites','courses'])));
         await initNews(() => updateWidgetsContent(new Set(['neuigkeiten'])));
-        initWhatsNew(() => updateWidgetsContent(new Set(['whats-new'])));
+        initWhatsNew(() => { updateWidgetsContent(new Set(['whats-new'])); refreshInboxFiles(); });
         // Reveal "Neu in deinen Kursen" once the index holds a new file (checked until it did).
         let whatsNewTimer = 0;
         const checkWhatsNew = async () => {

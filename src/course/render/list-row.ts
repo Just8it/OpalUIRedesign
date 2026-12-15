@@ -89,16 +89,18 @@ export interface RowContext {
 export function renderRow(e: ListEntry, ctx: RowContext): string {
     const url = e.entry.url;
     const link = href(url);
-    const opened = e.openedAt && e.openedAt > 0 ? e.openedAt : 0;
+    const updated = !!e.openedAt && (e.entry.modified ?? 0) > e.openedAt;
+    const opened = !updated && e.openedAt && e.openedAt > 0 ? e.openedAt : 0;
     const title = [e.entry.title, e.fileName].filter(Boolean).join('\n');
     const solution = e.solution && href(e.solution.url) !== '#'
         ? `<a class="opal-course-solution" href="${href(e.solution.url)}" ${NEW_TAB} data-url="${esc(e.solution.url)}" data-fk="sol:${esc(ctx.group)}:${esc(e.solution.url)}" aria-label="${esc(t('solutionFor', { title: e.name }))}" title="${esc(e.solution.title)}">${t('categorySolution')}</a>`
         : '';
     const done = ctx.done?.get(url);
-    const cls = `opal-course-row${e.isNew ? ' is-new' : ''}${done ? ' is-done' : ''}${opened ? ' is-opened' : ''}${ctx.nested ? ' is-nested' : ''}`;
+    const fresh = e.isNew && !updated;
+    const cls = `opal-course-row${fresh ? ' is-new' : ''}${done ? ' is-done' : ''}${opened ? ' is-opened' : ''}${ctx.nested ? ' is-nested' : ''}`;
     return `<div role="row" class="${cls}" data-url="${esc(url)}">
-      <span role="cell" class="c-icon">${e.isNew ? '<span class="opal-course-new-dot" aria-hidden="true"></span>' : ''}${rowIcon(e)}</span>
-      <span role="cell" class="c-name"><a class="opal-course-name" href="${link}" ${NEW_TAB} data-url="${esc(url)}" data-fk="row:${esc(ctx.group)}:${esc(url)}" title="${esc(title)}">${e.isNew ? `<span class="sr-only">${t('newPrefix')}</span>` : ''}${nameHtml(e, ctx.prefix)}${done ? doneMark(done) : opened ? openedMark(opened) : ''}${e.fileName ? `<span class="opal-course-file">${esc(e.fileName)}</span>` : ''}</a></span>
+      <span role="cell" class="c-icon">${fresh ? '<span class="opal-course-new-dot" aria-hidden="true"></span>' : ''}${rowIcon(e)}</span>
+      <span role="cell" class="c-name"><a class="opal-course-name" href="${link}" ${NEW_TAB} data-url="${esc(url)}" data-fk="row:${esc(ctx.group)}:${esc(url)}" title="${esc(title)}">${fresh ? `<span class="sr-only">${t('newPrefix')}</span>` : ''}${nameHtml(e, ctx.prefix)}${updated ? `<small class="opal-updated">${t('fileUpdated')}</small>` : done ? doneMark(done) : opened ? openedMark(opened) : ''}${e.fileName ? `<span class="opal-course-file">${esc(e.fileName)}</span>` : ''}</a></span>
       <span role="cell" class="c-act">${solution}${ctx.goodtype ? goodtypeButton(e) : ''}${pinToggle(url, ctx.pinned?.has(url))}</span>${ctx.cols.loc ? `
       <span role="cell" class="c-loc" title="${esc(e.location)}">${esc(e.location)}</span>` : ''}${ctx.cols.type ? `
       <span role="cell" class="c-type">${esc(e.type)}</span>` : ''}${ctx.cols.size ? `

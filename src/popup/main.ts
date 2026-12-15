@@ -107,7 +107,7 @@ async function openResult(folder = false) {
     if (node.type === 'file') {
         await indexRequest({ op: 'recordVisit', id: node.id, node }).catch(() => {});
         const stable = !url.search && !url.hash && /\.[a-z0-9]{2,8}$/i.test(url.pathname) && !/wicket|ILinkListener/i.test(url.href);
-        if (stable && !folder && await openFile(url.href)) { window.close(); return; }
+        if (stable && !folder && await openFile(url.href, { courseId: node.courseId })) { window.close(); return; }
         if ((folder || !stable) && node.parentId) {
             const parent = await indexRequest<IndexNode | null>({ op: 'get', id: node.parentId }).catch(() => null);
             const parentUrl = safeUrl(parent?.url);

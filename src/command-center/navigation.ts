@@ -86,7 +86,7 @@ export function createNavigation(context: Context) {
         }
 
         if (node.type === 'file' && !folder && isStableFileUrl(node.url)) {
-            if (await openFile(node.url)) return;
+            if (await openFile(node.url, { courseId: node.courseId })) return;
             window.open(node.url, '_blank', 'noopener');
             return;
         }

@@ -130,6 +130,7 @@ export function createHomePane(context: Context) {
             opened: context.opened,
             editing: context.editing,
         });
+        context.homeState.opened = context.opened;
         context.homeState.progress = context.homeProgress;
         context.homeState.editing = context.editing;
         context.homeState.previousVisit = snap.previousVisit;

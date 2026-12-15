@@ -17,6 +17,9 @@ export function renderHeader(title: string): string {
         <p class="opal-course-meta" id="opal-course-meta-text">${t('loadingEllipsis')}</p>
       </div>
       <div class="opal-course-tools">
+        <button type="button" class="opal-course-icon-btn" id="opal-file-tools" aria-haspopup="dialog" aria-label="${t('fileTools')}" title="${t('fileTools')} (Alt+Shift+F)">${ICON.file}</button>
+        <button type="button" class="opal-course-icon-btn" id="opal-course-favorite" aria-pressed="false" aria-label="${t('favoriteAdd')}" title="${t('favoriteAdd')}" hidden>${ICON.star}</button>
+        <button type="button" class="opal-course-icon-btn" id="opal-course-subscriptions" aria-haspopup="dialog" aria-label="${t('courseSubscriptions')}" title="${t('courseSubscriptions')}" hidden>${ICON.bell}</button>
         <button type="button" class="opal-course-icon-btn" id="opal-course-refresh" aria-label="${t('refresh')}" title="${t('refresh')}">${ICON.refresh}</button>
         <button type="button" class="opal-course-tool" id="opal-course-original" title="${t('originalHint')}">${t('originalView')}</button>
       </div>

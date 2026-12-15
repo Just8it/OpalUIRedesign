@@ -4,6 +4,8 @@ export const NATIVE_COMPONENTS: Record<string, string[]> = {
     einstellungen: ['optionsSettings', 'settingsLink'],
     anzeige: ['optionsDisplaySettings'],
     neuigkeiten: ['optionsNews'],
+    abonnements: ['optionsSubscriptions'],
+    'problem melden': ['brLink'],
     'persoenlicher kalender': ['optionsCalendar'],
     abmelden: ['logoutLink'],
     benachrichtigungen: ['notificationsLink'],

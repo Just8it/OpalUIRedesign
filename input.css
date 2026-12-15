@@ -145,6 +145,34 @@
     border-color: var(--color-opal-glass-highlight);
 }
 
+/* OPAL's "Neuigkeiten" bell, with the unread count as a corner badge. */
+.opal-notify-btn {
+    position: relative;
+    color: var(--color-opal-text-muted);
+    text-decoration: none;
+}
+
+.opal-notify-btn:hover {
+    color: var(--color-opal-text);
+}
+
+.opal-notify-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--color-opal-accent);
+    color: var(--color-opal-on-accent);
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 16px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
 /* ── User menu ──────────────────────────────────────────── */
 .opal-user-dropdown {
     --r: 12px;
@@ -238,6 +266,36 @@
 .opal-user-dropdown-item svg {
     flex-shrink: 0;
     color: var(--color-opal-text-muted);
+}
+
+a.opal-user-dropdown-item {
+    text-decoration: none;
+}
+
+/* The hidden footer's legal pages: one quiet wrapped line at the end of the menu. */
+.opal-menu-legal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 4px;
+    padding: 4px 4px 2px;
+}
+
+.opal-menu-legal-link {
+    padding: 2px 4px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-opal-text-muted);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 1.4;
+    text-decoration: none;
+}
+
+.opal-menu-legal-link:hover,
+.opal-menu-legal-link:focus-visible {
+    background: var(--color-opal-surface-2);
+    color: var(--color-opal-text);
 }
 
 /* ── Widget card ────────────────────────────────────────── */
@@ -2150,6 +2208,20 @@ button.opal-row-button {
     color: var(--color-opal-text);
 }
 
+/* Starred course: the star fills in the accent colour. */
+#opal-course-favorite.is-on {
+    color: var(--color-opal-accent-text);
+}
+
+#opal-course-favorite.is-on svg {
+    fill: currentColor;
+}
+
+#opal-course-favorite[aria-busy="true"] {
+    opacity: .6;
+    cursor: progress;
+}
+
 /* ── Header: one 48px row on a hairline ──
  * The loading strip lies on the hairline, so it never moves anything. */
 .opal-course-header {
@@ -3634,4 +3706,54 @@ mark.opal-course-hit {
     font-weight: 500;
     line-height: 1.3;
     color: var(--color-opal-text-muted);
+}
+
+/* Material actions and dashboard course preferences */
+.opal-card-wrap { position:relative; min-width:0; }
+.opal-card-wrap > :is(.fav-card,.opal-row) { height:100%; padding-right:32px; }
+.opal-card-more {
+    position:absolute; top:4px; right:3px; width:27px; height:27px; border-radius:6px;
+    color:var(--color-opal-text-muted); font-weight:600; cursor:pointer;
+}
+.opal-card-more:is(:focus-visible,:hover), .opal-actions button:hover { background:var(--color-opal-surface-3); color:var(--color-opal-text); }
+.opal-card-archive summary { cursor:pointer; padding:8px; color:var(--color-opal-text-muted); }
+.opal-updated { margin-inline:6px; color:var(--color-opal-accent); font-weight:600; }
+dialog.opal-actions {
+    margin:auto; padding:20px; border-radius:16px; width:min(560px,94vw); max-height:85dvh;
+    background:var(--color-opal-surface); color:var(--color-opal-text); font-size:14px;
+    box-shadow:0 12px 48px #0004; overflow:auto;
+}
+dialog.opal-actions::backdrop { background:#09152366; }
+.opal-actions :is(header,footer,.file-options):not([hidden]) { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.opal-actions header { justify-content:space-between; margin-bottom:16px; }
+.opal-actions header strong { flex:1; min-width:0; overflow-wrap:anywhere; }
+.opal-actions footer { margin-top:12px; }
+.opal-actions :is(button,select,input:not([type=checkbox])) {
+    border:1px solid var(--color-opal-glass-highlight); padding:7px 10px; border-radius:8px;
+    background:var(--color-opal-surface-2); color:inherit; font:inherit;
+}
+.opal-actions :is(button,select,label) { cursor:pointer; }
+.opal-actions button:disabled { opacity:.5; cursor:default; }
+.opal-actions input[type=color] { padding:2px; width:34px; height:34px; }
+.opal-actions input[type=checkbox] { accent-color:var(--color-opal-accent); width:16px; height:16px; flex:none; }
+.opal-actions :is(output,a) { display:block; font-size:13px; margin-block:10px; overflow-wrap:anywhere; }
+.opal-actions a { color:var(--color-opal-accent); }
+.opal-actions label { display:flex; align-items:center; gap:8px; overflow-wrap:anywhere; }
+.opal-actions .file-items { max-height:42dvh; overflow:auto; margin:12px 0; }
+.opal-actions .file-items label { padding:8px; border-radius:6px; }
+.opal-actions .file-items label:is(:hover,:has(:checked)) { background:var(--color-opal-surface-2); }
+
+.opal-undo {
+    position:fixed; z-index:2147483646; bottom:20px; left:50%; transform:translateX(-50%);
+    display:flex; align-items:center; gap:16px; max-width:90vw; padding:12px 16px;
+    background:var(--color-opal-surface-3); color:var(--color-opal-text); border-radius:12px; box-shadow:0 6px 26px #0003;
+}
+.opal-undo button { color:var(--color-opal-accent); font-weight:600; cursor:pointer; }
+.opal-actions [hidden] { display:none !important; }
+
+#opal-inbox h3 { font-weight:600; padding-block:12px 4px; }
+#opal-inbox .opal-row { display:flex; margin:0; }
+@media (max-width:640px) {
+    .opal-course-header { height:auto; flex-wrap:wrap; }
+    .opal-course-tools { margin-right:0; flex-wrap:wrap; }
 }

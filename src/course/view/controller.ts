@@ -1,6 +1,10 @@
 import { homeBlockTitle } from '../home/config.ts';
+import { offerUndo } from '../../undo';
+import { bindFileTools } from './file-tools';
+import { doneEntries } from '../render/home-shared';
 import { onGoodtypeChange, sendToGoodtype } from '../../goodtype';
 import type { EntryCategory } from '../find/types.ts';
+import { bindNativeCourseTools } from './native-tools';
 import { t } from '../../i18n/messages/course.ts';
 import { formatDate } from '../../i18n/core.ts';
 import { store } from '../../storage/store.ts';
@@ -191,6 +195,7 @@ export function createController(context: Context) {
         let query = '';
         /** Highlighted search hit (keyboard), by url so it survives updates. */
         let activeUrl = '';
+        let restorePosition: number | null = null;
         let savedScroll: number | null = null;
         let scrollAtFocus: number | null = null;
         let announceTimer = 0;
@@ -346,7 +351,7 @@ export function createController(context: Context) {
             get ORDER() { return context.ORDER; },
         });
 
-        const { render } = createHomePane({
+        const { render: paint } = createHomePane({
             get frame() { return frame; },
             set frame(value) { frame = value; },
             get updateProgress() { return updateProgress; },
@@ -426,6 +431,13 @@ export function createController(context: Context) {
             get announce() { return announce; },
         });
 
+        const render = () => {
+            paint();
+            if (restorePosition !== null && load?.phase === 'done' && !query) {
+                if (shown === selected && restorePosition > 0) root.scrollTop = restorePosition;
+                restorePosition = null;
+            }
+        };
         const schedule = () => {
             if (!frame) frame = requestAnimationFrame(render);
         };
@@ -611,10 +623,14 @@ export function createController(context: Context) {
             })
             .catch(() => {});
         try {
-            void Promise.all([store.get(keys.courseLayout), store.get(families.prefs(context.courseId)), store.get(families.announcementSeen(context.courseId))])
-                .then(([savedLayout, savedPrefs, savedBanner]) => {
+            void Promise.all([store.get(keys.courseLayout), store.get(families.prefs(context.courseId)), store.get(families.announcementSeen(context.courseId)), store.get(families.scroll(context.courseId))])
+                .then(([savedLayout, savedPrefs, savedBanner, position]) => {
                     layout = normaliseLayout(savedLayout);
                     storedPrefs = savedPrefs;
+                    if (selected === 'home' && !query) {
+                        selected = savedPrefs.selected ?? 'home';
+                        restorePosition = position;
+                    }
                     prefsIds = '';
                     bannerSeen =
                         savedBanner;
@@ -633,6 +649,7 @@ export function createController(context: Context) {
             const navItem = target.closest<HTMLElement>('[data-nav]');
             if (navItem && nav.contains(navItem)) {
                 if (navItem.tagName === 'A') return; // an area: OPAL's page
+                restorePosition = null;
                 select(navItem.dataset.nav ?? 'all');
                 return;
             }
@@ -704,13 +721,13 @@ export function createController(context: Context) {
             }
             const openLink = target.closest<HTMLAnchorElement>('a[data-url]');
             if (openLink && (table.contains(openLink) || homeBox.contains(openLink) || docBox.contains(openLink))) {
-                markOpened(openLink.dataset.url ?? '');
+
                 // Without direct downloads the link itself opens the file in a new tab (inside the
                 // click, so no popup blocker); with them the background downloads it.
                 if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && isStableFileUrl(openLink.href) && prefersDownload()) {
                     e.preventDefault();
-                    void openFile(openLink.href, { folder: false }).then(handled => { if (!handled) window.open(openLink.href, '_blank', 'noopener'); });
-                }
+                    void openFile(openLink.href, { folder: false, courseId: context.courseId }).then(handled => { if (!handled) window.open(openLink.href, '_blank', 'noopener'); });
+                } else markOpened(openLink.dataset.url ?? '');
                 return;
             }
             const ann = target.closest<HTMLElement>('[data-ann-item]');
@@ -753,6 +770,7 @@ export function createController(context: Context) {
                     url: send.dataset.goodtype ?? '',
                     courseId: context.courseId,
                     courseTitle: root.querySelector('#opal-course-title')?.textContent ?? '',
+                    folderPath: located.find(i => i.entry.url === send.dataset.goodtype)?.entry.folderPath,
                     title: send.dataset.goodtypeTitle ?? '',
                     category: send.dataset.goodtypeCategory as EntryCategory | undefined,
                     item: send.dataset.goodtypeItem !== undefined && Number.isInteger(item) ? item : undefined,
@@ -841,7 +859,17 @@ export function createController(context: Context) {
                 }
                 if (action === 'done' || action === 'skip' || action === 'pointer' || action === 'restart') {
                     const key = homeAction.dataset.unit ?? '';
-                    if (action === 'done') homeProgress = toggleDone(homeProgress, key, Date.now());
+                    if (action === 'done') {
+                        const previous = homeProgress;
+                        homeProgress = toggleDone(homeProgress, key, Date.now());
+                        if (homeProgress.done[key]) offerUndo(root, t('fileDone'), () => {
+                            if (!homeProgress.done[key]) return;
+                            homeProgress = toggleDone(homeProgress, key, Date.now());
+                            if (previous.pointer[id] === key && !homeProgress.pointer[id]) homeProgress = setPointer(homeProgress, id, key);
+                            persistProgress();
+                            render();
+                        });
+                    }
                     else if (action === 'restart') homeProgress = setPointer(homeProgress, id, null);
                     else if (action === 'pointer') homeProgress = setPointer(homeProgress, id, key);
                     else if (block?.kind === 'series') {
@@ -990,7 +1018,7 @@ export function createController(context: Context) {
         const onAuxClick = (e: MouseEvent) => {
             if (e.button !== 1) return;
             const link = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[data-url]');
-            if (link && table.contains(link)) markOpened(link.dataset.url ?? '');
+            if (link && (table.contains(link) || homeBox.contains(link) || docBox.contains(link))) markOpened(link.dataset.url ?? '');
         };
         root.addEventListener('auxclick', onAuxClick);
 
@@ -1096,7 +1124,15 @@ export function createController(context: Context) {
         });
         document.addEventListener('keydown', onKey);
 
+        const positionKey = families.scroll(context.courseId);
+        let scrollTimer = 0;
+        const savePosition = () => {
+            if (!query && !editing && restorePosition === null) void store.set(positionKey, root.scrollTop).catch(() => {});
+        };
+        window.addEventListener('pagehide', savePosition);
         const sticky = () => {
+            clearTimeout(scrollTimer);
+            scrollTimer = window.setTimeout(savePosition, 350);
             const top = root.getBoundingClientRect().top + (topbar?.offsetHeight ?? 0);
             thead.classList.toggle('is-stuck', root.scrollTop > 0 && thead.getBoundingClientRect().top <= top + 1);
             for (const head of table.querySelectorAll<HTMLElement>('.opal-course-ghead')) {
@@ -1122,11 +1158,22 @@ export function createController(context: Context) {
         setTop();
 
         schedule();
+        const stopTools = bindFileTools(root, context.courseId, () => ({
+            items: located, list: table.hidden ? null : model, title: snapshot?.title ?? '', opened,
+            done: doneEntries(homeModel), pinned: homeProgress.pinned,
+        }), url => { homeProgress = togglePin(homeProgress, url); persistProgress(); render(); });
+        const stopOpened = store.watch(families.opened(context.courseId), next => { opened = next; schedule(); });
         const stopGoodtype = onGoodtypeChange(() => render());
+        const stopNativeTools = bindNativeCourseTools(root, message => announce(message));
 
         return {
             destroy() {
+                window.removeEventListener('pagehide', savePosition);
+                clearTimeout(scrollTimer);
+                stopTools();
+                stopOpened();
                 stopGoodtype();
+                stopNativeTools();
                 root.removeEventListener('scroll', sticky);
                 stopNavSort();
                 stopHomeSort();

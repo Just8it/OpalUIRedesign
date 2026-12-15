@@ -4,6 +4,8 @@ import type { UserInfo } from './types';
 import { escapeAttr, escapeHtml, getInitials } from './utils';
 import { localeTag } from './i18n/core.ts';
 import { t } from './i18n/messages/shell.ts';
+import { t as courseLabel } from './i18n/messages/course';
+import { nativeFooterLinks, nativeManualUrl, nativeNotifications } from './native-links.ts';
 
 /** Check if the user is a guest (not logged in).
  *  Covers three OPAL states:
@@ -36,12 +38,39 @@ const ICON_USER = icon('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><ci
 const ICON_SLIDERS = icon('<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>');
 const ICON_MONITOR = icon('<rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>');
 const ICON_BELL = icon('<path d="M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3z"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>');
+const ICON_INBOX = icon('<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>');
+const ICON_HELP = icon('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>');
+const ICON_FLAG = icon('<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>');
 const ICON_CALENDAR = icon('<rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>');
 const ICON_LOGOUT = icon('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>');
 
 /** One focusable row of the user menu; the roving focus in main.ts walks the [role="menuitem"] rows. */
 function menuItem(iconSvg: string, attributes: string, label: string): string {
   return `<button type="button" role="menuitem" tabindex="-1" class="opal-user-dropdown-item" ${attributes}>${iconSvg}<span>${label}</span></button>`;
+}
+
+/** A menu row that leaves for another site in a new tab. */
+function menuLink(iconSvg: string, url: string, label: string): string {
+  return `<a role="menuitem" tabindex="-1" class="opal-user-dropdown-item" href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer">${iconSvg}<span>${escapeHtml(label)}</span></a>`;
+}
+
+/** OPAL's "Neuigkeiten" page with the unread count, in place of the hidden header bell. */
+function notificationsButton(): string {
+  const native = nativeNotifications();
+  if (!native) return '';
+  const label = native.count ? t('topbarNotificationsCount', { count: native.count }) : t('topbarNotifications');
+  const badge = native.count ? `<span class="opal-notify-badge" aria-hidden="true">${native.count > 99 ? '99+' : native.count}</span>` : '';
+  return `<a id="opal-notify-btn" class="opal-avatar-btn opal-notify-btn" href="${escapeAttr(native.href)}" aria-label="${escapeAttr(label)}" title="${escapeAttr(label)}">${ICON_BELL}${badge}</a>`;
+}
+
+/** The footer's legal pages as small links at the end of the menu (the footer itself is hidden). */
+function legalLinks(): string {
+  const links = nativeFooterLinks();
+  if (!links.length) return '';
+  const items = links.map(link => link.url
+    ? `<a role="menuitem" tabindex="-1" class="opal-menu-legal-link" href="${escapeAttr(link.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(link.label)}</a>`
+    : `<button type="button" role="menuitem" tabindex="-1" class="opal-menu-legal-link" data-opal-footer="${link.index}" data-opal-footer-label="${escapeAttr(link.label)}">${escapeHtml(link.label)}</button>`).join('');
+  return `<div class="opal-menu-legal" role="group" aria-label="${escapeAttr(t('topbarLegal'))}">${items}</div>`;
 }
 
 /** The edit-mode controls of the top bar: the dashboard and the course view use the same three. */
@@ -62,7 +91,7 @@ export function editModeButtons(): string {
 }
 
 /** Render the top bar */
-export function buildTopbar(user: UserInfo, editMode: boolean, options: { customizeLabel?: string } = {}): string {
+export function buildTopbar(user: UserInfo, editMode: boolean, options: { customizeLabel?: string; inbox?: boolean } = {}): string {
   const guest = isGuest();
   const initials = getInitials(user.name);
 
@@ -81,6 +110,7 @@ export function buildTopbar(user: UserInfo, editMode: boolean, options: { custom
           </div>
           <div class="opal-user-dropdown-divider" role="separator"></div>
           ${menuItem(ICON_CUSTOMIZE, 'data-action="customize"', editMode ? t('topbarEndCustomize') : escapeHtml(options.customizeLabel ?? t('topbarCustomizeHome')))}
+          ${options.inbox ? menuItem(ICON_INBOX, 'data-action="inbox" aria-haspopup="dialog"', courseLabel('fileInbox')) : ''}
           ${menuItem(ICON_GEAR, 'data-action="extension-options"', t('topbarExtensionSettings'))}
           <div class="opal-user-dropdown-divider" role="separator"></div>
           <div role="group" aria-labelledby="opal-menu-account">
@@ -88,9 +118,18 @@ export function buildTopbar(user: UserInfo, editMode: boolean, options: { custom
             ${menuItem(ICON_USER, `data-opal-action="Profil" data-opal-title="Profileinstellungen öffnen" title="${t('topbarProfileHint')}"`, t('topbarProfile'))}
             ${menuItem(ICON_SLIDERS, `data-opal-action="Einstellungen" data-opal-title="Systemeinstellungen öffnen" title="${t('topbarAccountSettingsHint')}"`, t('topbarAccountSettings'))}
             ${menuItem(ICON_MONITOR, `data-opal-action="Anzeige" data-opal-title="Anzeigeeinstellungen öffnen" title="${t('topbarDisplayHint')}"`, t('topbarDisplay'))}
-            ${menuItem(ICON_BELL, `data-opal-action="Neuigkeiten" data-opal-title="Neuigkeiten und Abonnements konfigurieren" title="${t('topbarSubscriptionsHint')}"`, t('topbarSubscriptions'))}
+            ${menuItem(ICON_INBOX, `data-opal-action="Neuigkeiten" data-opal-title="Neuigkeiten und Einladungen" title="${t('topbarNewsHint')}"`, t('topbarNews'))}
+            ${menuItem(ICON_BELL, `data-opal-action="Abonnements" data-opal-title="Meine Abonnements verwalten und abbestellen" title="${t('topbarSubscriptionsHint')}"`, t('topbarSubscriptions'))}
             ${menuItem(ICON_CALENDAR, `data-opal-action="Persönlicher Kalender" data-opal-title="Persönlichen Kalender konfigurieren" title="${t('topbarCalendarHint')}"`, t('topbarCalendar'))}
           </div>
+          <div class="opal-user-dropdown-divider" role="separator"></div>
+          <div role="group" aria-labelledby="opal-menu-help">
+            <p class="opal-menu-heading" id="opal-menu-help">${t('topbarHelp')}</p>
+            ${menuLink(ICON_HELP, nativeManualUrl(), t('topbarManual'))}
+            ${menuLink(ICON_HELP, 'https://help.bps-system.de/wiki/bin/view/LMS/Benutzerhandbuch%20OPAL/Erste%20Schritte/Ansprechpartner/', t('topbarContact'))}
+            ${menuItem(ICON_FLAG, 'data-opal-action="Problem melden" data-opal-title="Problem melden"', t('topbarReportProblem'))}
+          </div>
+          ${legalLinks()}
           <div class="opal-user-dropdown-divider" role="separator"></div>
           ${menuItem(ICON_LOGOUT, 'data-opal-action="Abmelden"', t('topbarLogout'))}
         </div>
@@ -112,6 +151,7 @@ export function buildTopbar(user: UserInfo, editMode: boolean, options: { custom
         </div>
         <div class="flex items-center gap-2" id="opal-topbar-actions">
           ${editMode ? editModeButtons() : ''}
+          ${guest ? '' : notificationsButton()}
           <div id="opal-tufast" class="relative"></div>${userArea}
         </div>
       </div>

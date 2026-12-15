@@ -18,8 +18,8 @@ function setup() {
     const context = {chrome, URL, console};
     runInNewContext(openingCode, context);
     context.subject.installFileOpening(async () => ({url:'https://bildungsportal.sachsen.de/opal/auth/RepositoryEntry/123/CourseNode/456'}));
-    const request = (url=file, id='extension', folder) => new Promise(resolve => {
-        const handled = listener({type:'opal-open-file', url, folder}, {id}, resolve);
+    const request = (url=file, id='extension', folder, courseId) => new Promise(resolve => {
+        const handled = listener({type:'opal-open-file', url, folder, courseId}, {id}, resolve);
         if (!handled) resolve(null);
     });
     return {context, chrome, data, tabs, downloads, request};
@@ -74,4 +74,25 @@ test('the client keeps session-dependent and external URLs on the native navigat
     const {context} = setup();
     assert.equal(await context.subject.openFile(file+'?token=abc'), false);
     assert.equal(await context.subject.openFile('https://example.com/video'), false);
+});
+
+test('completed downloads update course history and interrupted downloads stay unread', async () => {
+    const {context, chrome, data, request} = setup();
+    let changed;
+    chrome.downloads.onChanged = {addListener:fn=>{changed=fn;}};
+    chrome.downloads.search = async () => [{state:'in_progress'}];
+    context.subject.installFileOpening(async () => undefined);
+    data.opalDownloadFiles = true;
+    const flush = () => new Promise(resolve=>setImmediate(resolve));
+    for (const state of ['interrupted','complete']) {
+        await request(file, 'extension', false, '/opal/auth/RepositoryEntry/123');
+        await flush();
+        assert.equal(data.opalCourseOpened_123, undefined);
+        assert.equal(data.opalPendingFiles[1].course, '123');
+        changed({id:1,state:{current:state}});
+        await flush();
+        assert.equal(data.opalPendingFiles[1], undefined);
+    }
+    assert.ok(data.opalCourseOpened_123[file] > 0);
+    assert.equal(data.opalCourseDownloads_123[file].sent, false);
 });

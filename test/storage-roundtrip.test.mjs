@@ -10,7 +10,7 @@ const staticFixture = {
  progress:{status:'running',kind:'upcoming',startedAt:time,updatedAt:time,totalCourses:20,completedCourses:3,indexedItems:12,currentCourseTitle:'Analysis'},
  scrapedDeadlines:[{id:'sd_123',title:'Abgabe',courseId:'123',courseTitle:'Analysis',pageUrl:url,due:'2026-12-01T12:00:00.000Z',kind:'deadline',foundAt:'2026-11-17T12:00:00.000Z',description:'Blatt 4',dismissed:true}],
  snapshotIndex:{123:time}, activeIndex:{[url]:time},prunedAt:time,migrated:time,
- highlight:{title:'Blatt 4.pdf',url:url+'/file.pdf'},favoriteSnapshot:[{href:url,title:'Analysis',type:'course',moduleCode:'MA1'}],favoriteFingerprint:[url],
+ courseCards:{'123':{name:'Analysis',color:'#abcdef',archived:false,rank:1}}, pendingFiles:{'7':{course:'123',url:url+'/file.pdf',sent:true}}, highlight:{title:'Blatt 4.pdf',url:url+'/file.pdf'},favoriteSnapshot:[{href:url,title:'Analysis',type:'course',moduleCode:'MA1'}],favoriteFingerprint:[url],
  mensa:{favoriteCanteenIds:[4,6],favoriteNames:['Pasta']},preload:{enabled:true},history:['analysis','blatt 4'],
  onboarding:{version:2,completedAt:time,choices:{course:true,preload:true,news:false,deadlines:true,mensa:true},accepted:{version:'2026-11-19',at:time}},refreshRequested:time,customizeRequested:{request:'appearance',at:time,tabId:7},
  enabled:false,language:'en',courseView:true,deadlines:true,reopen:true,explainRanking:true,downloadFiles:true,goodtypeHandoff:true,goodtypeConsent:{version:'2026-11-30',at:time},
@@ -24,7 +24,7 @@ const familyFixture = {
  courseProgress:{done:{unit1:time},pointer:{'cat:lecture':'unit2'},pinned:[url+'/file.pdf']},
  snapshot,legacySnapshot:snapshot,homeHintDismissed:true,collapsed:['materials'],
  prefs:{order:['materials'],hidden:[],collapsed:[],open:['materials'],selected:'sec:materials',sort:{key:'name',dir:'asc'}},
- announcementSeen:'2026-11-17|Klausur',opened:{[url+'/file.pdf']:time},
+ scroll:120, downloads:{[url+'/file.pdf']:{at:time,sent:true}}, announcementSeen:'2026-11-17|Klausur',opened:{[url+'/file.pdf']:time},
 };
 test('every registered descriptor round-trips realistic persisted user data without loss',async()=>{
  assert.deepEqual(Object.keys(staticFixture).sort(),Object.keys(keys).sort(),'new keys require explicit fixtures');

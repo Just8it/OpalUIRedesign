@@ -19,6 +19,14 @@ A browser extension that gives OPAL a modern dashboard and a focused course view
 | --- | --- |
 | ![Search for course materials](docs/media/search.png) | ![Lectures, exercises, and course progress](docs/media/course.png) |
 
+## Working with course materials
+
+Use **Select files** in the course header or press **Alt+Shift+F**. Choose a folder or search first to limit the selection. From the overview you can select across the whole loaded course. Filter by status, then download the selected files or send PDFs to Goodtype. Right-click a file for individual actions such as copying its link or marking it unopened.
+
+Enable **Send to Goodtype** in the extension settings to use the desktop app. The import title follows the course overview, including topic names and exercise numbers. The local PDF keeps a unique ID so Goodtype can find it. A checkmark records a completed browser download or an opened file. Confirm the notebook import in Goodtype.
+
+On the dashboard, open **…** on a course to change its short name or color, resume the last opened file, or manage favorites. Archiving hides a favorite locally and keeps it starred in OPAL. The account menu includes an **Inbox** for announcements, deadlines and new files.
+
 ## Install
 
 Get the latest available build from [Releases](https://github.com/Just8it/OpalUIRedesign/releases). For Chrome, extract the Chrome ZIP and choose **Load unpacked** at `chrome://extensions` with Developer mode enabled. Firefox requires a signed add-on for regular installation; unsigned builds can be loaded temporarily at `about:debugging`.

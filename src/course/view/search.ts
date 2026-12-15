@@ -1,5 +1,6 @@
 /* Owns search for the course view. */
 import type { CourseSnapshot } from '../types';
+import { isStableFileUrl } from '../../core/index-messages';
 import { openFile, prefersDownload } from '../../core/file-opening';
 import { t } from '../../i18n/messages/search.ts';
 
@@ -92,9 +93,8 @@ export function createSearch(context: Context) {
         const row = hitRows().find((r) => r.dataset.url === context.activeUrl);
         const link = row?.querySelector<HTMLAnchorElement>('a.opal-course-name');
         if (!link || link.getAttribute('href') === '#') return;
-        if (prefersDownload()) void openFile(link.href, { folder: false }).then(handled => { if (!handled) window.open(link.href, '_blank', 'noopener'); });
-        else window.open(link.href, '_blank', 'noopener');
-        markOpened(link.dataset.url ?? '');
+        if (isStableFileUrl(link.href) && prefersDownload()) void openFile(link.href, { folder: false, courseId: context.courseId }).then(handled => { if (!handled) window.open(link.href, '_blank', 'noopener'); });
+        else { window.open(link.href, '_blank', 'noopener'); markOpened(link.dataset.url ?? ''); }
     };
 
     const setQuery = (value: string) => {

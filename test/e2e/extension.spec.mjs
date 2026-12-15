@@ -193,14 +193,14 @@ suite('Send to Goodtype: off by default, own consent, PDF rows only, downloads i
     // Off: the course view renders no send button at all.
     await app.storage({opalCourseViewEnabled:true});
     const p = await app.context.newPage();
-    await p.addInitScript(() => { document.addEventListener('click', e => { const a = e.target instanceof Element ? e.target.closest('a') : null; if (a && a.href.startsWith('goodtype:')) window.__goodtype = a.href; }, true); });
+    await p.addInitScript(() => { document.addEventListener('click', e => { const a = e.target instanceof Element ? e.target.closest('a') : null; if (a && a.href.startsWith('goodtype:')) { e.preventDefault(); window.__goodtype = a.href; window.__activated = navigator.userActivation.isActive; } }, true); });
     await p.goto(course);
     await expect(p.locator('#opal-course-progress')).toBeHidden({timeout:30000});
     await p.locator('[data-nav="sec:2"]').click();
     await expect(p.locator('.opal-course-row', {hasText:'Vorlesungsfolien'})).toBeVisible();
     await expect(p.locator('[data-goodtype]')).toHaveCount(0);
 
-    await worker.evaluate(() => { self.__downloads = []; const original = chrome.downloads.download.bind(chrome.downloads); chrome.downloads.download = (options, cb) => { self.__downloads.push(options); return original(options, cb); }; });
+    await worker.evaluate(() => { self.__downloads = []; const original = chrome.downloads.download.bind(chrome.downloads); chrome.downloads.download = (options, cb) => { self.__downloads.push(options); return original({...options, url:'data:application/pdf;base64,JVBERi0xLjQKJSVFT0Y='}, cb); }; });
     await toggle.click();
     await dialog.getByRole('button', {name:'Zustimmen und einschalten'}).click();
     await expect(toggle).toBeChecked();
@@ -214,15 +214,57 @@ suite('Send to Goodtype: off by default, own consent, PDF rows only, downloads i
     const link = await p.evaluate(() => window.__goodtype);
     expect(link).toMatch(/^goodtype:\/\/import\?v=1&file=[0-9a-f]{16}\.pdf&course=123&courseTitle=[^&]+&title=Vorlesungsfolien&category=[a-z]+/);
     expect(link).not.toContain('bildungsportal');
-    // Chromium tried to hand the link to the OS (no handler is installed on the test machine): not blocked for lack of user activation.
-    app.expectError(/Failed to launch 'goodtype:/); app.expectError(/^goodtype:\/\/import\?\S+ net::ERR_ABORTED$/);
-    await expect.poll(() => app.errors.some(e => /Failed to launch 'goodtype:/.test(e))).toBe(true);
+    // Intercept the protocol before it launches an installed desktop app.
+    expect(await p.evaluate(() => window.__activated)).toBe(true);
     const id = /file=([0-9a-f]{16})\.pdf/.exec(link)[1];
     // Playwright stores downloads under its own names, so check what the extension asked the browser for.
     expect(await worker.evaluate(() => self.__downloads)).toEqual([{url:'https://bildungsportal.sachsen.de/opal/auth/RepositoryEntry/123/CourseNode/2/Kapitel/folien.pdf', filename:`Goodtype/${id}.pdf`, saveAs:false, conflictAction:'uniquify'}]);
+
+    await expect(p.locator('.opal-course-row', {hasText:'Vorlesungsfolien'}).locator('.opal-course-opened')).toBeVisible();
+    await p.locator('#opal-file-tools').click();
+    const tools = p.locator('dialog.opal-actions');
+    await tools.locator('select').selectOption('fileSent');
+    await expect(tools.locator('.file-items label')).toHaveCount(1);
+    await tools.locator('[data-all]').check();
+    await tools.locator('[data-unread]').click();
+    await expect(p.locator('.opal-course-row', {hasText:'Vorlesungsfolien'}).locator('.opal-course-opened')).toHaveCount(0);
+
+    await p.keyboard.press('Alt+Shift+f');
+    await expect(tools).toBeVisible();
+    await tools.locator('[data-all]').check();
+    await tools.locator('[data-send]').click();
+    await expect.poll(() => worker.evaluate(() => self.__downloads.length)).toBe(4);
+    await expect(tools.locator('output')).toContainText('3 gestartet');
+    await tools.locator('[data-close]').click();
+    await expect(p.locator('.opal-course-row.is-opened').first()).toBeVisible();
 
     // Consent to an older text no longer counts: the switch shows off and asks again.
     await worker.evaluate(async () => chrome.storage.local.set({opalGoodtypeConsent:{version:'2000-01-01',at:1}}));
     await expect(toggle).not.toBeChecked();
     await expect(p.locator('[data-goodtype]')).toHaveCount(0);
+});
+
+suite('manage a favourite, restore it from archive and open the inbox', async ({app}) => {
+    const p = await dashboard(app);
+    await dismissSetup(p);
+    const card = p.locator('.fav-grid [data-manage]').first();
+    const id = await card.getAttribute('data-manage');
+    const trigger = p.locator(`[data-manage="${id}"]`).first();
+    await trigger.click();
+    const dialog = p.locator('dialog.opal-actions');
+    await dialog.locator('[name=alias]').fill('My short name');
+    await dialog.locator('[value=save]').click();
+    await expect(p.locator('.fav-grid')).toContainText('My short name');
+    await trigger.click();
+    await dialog.locator('[value=archive]').click();
+    await expect(p.locator('.opal-card-archive')).toContainText('My short name');
+    await p.locator('.opal-card-archive summary').click();
+    await trigger.click();
+    await dialog.locator('[value=archive]').click();
+    await expect(p.locator('.fav-grid')).toContainText('My short name');
+    await p.locator('#opal-user-btn').click();
+    await p.locator('[data-action=inbox]').click();
+    await expect(p.locator('#opal-inbox h3')).toHaveCount(3);
+    await p.keyboard.press('Escape');
+    await expect(p.locator('#opal-inbox')).toHaveCount(0);
 });

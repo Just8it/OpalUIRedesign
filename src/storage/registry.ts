@@ -25,7 +25,27 @@ export function normaliseTheme(raw: unknown): ThemeConfig {
 const validated = <T>(name: keyof typeof IMPORT_VALIDATORS, fallback: () => T) => key<T>(name, fallback, raw => IMPORT_VALIDATORS[name](raw) ? raw as T : fallback());
 const timestamp = (name: string) => key(name, () => 0, v => typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const timestamps = (v: unknown): Record<string, number> => Object.fromEntries(Object.entries(object(v)).filter((e): e is [string, number] => typeof e[1] === 'number' && Number.isFinite(e[1])));
+export interface CardPrefs { name?: string; color?: string; archived?: boolean; rank?: number }
+interface PendingFile { course: string; url: string; sent: boolean }
 export const keys = {
+    courseCards: key<Record<string, CardPrefs>>('opalCourseCards', () => ({}), v => {
+        const cards: Record<string, CardPrefs> = {};
+        for (const [id, raw] of Object.entries(object(v))) {
+            if (!/^\d+$/.test(id)) continue;
+            const p = object(raw);
+            cards[id] = {
+                ...(typeof p.name === 'string' ? {name:p.name.trim().slice(0,80)} : {}),
+                ...(typeof p.color === 'string' && /^#[a-f\d]{6}$/i.test(p.color) ? {color:p.color} : {}),
+                ...(typeof p.archived === 'boolean' ? {archived:p.archived} : {}),
+                ...(typeof p.rank === 'number' && Number.isFinite(p.rank) ? {rank:p.rank} : {}),
+            };
+        }
+        return cards;
+    }),
+    pendingFiles: key<Record<string, PendingFile>>('opalPendingFiles', () => ({}), v => Object.fromEntries(Object.entries(object(v)).filter((entry): entry is [string, PendingFile] => {
+        const p = object(entry[1]);
+        return /^\d+$/.test(entry[0]) && typeof p.course === 'string' && /^\d+$/.test(p.course) && typeof p.url === 'string' && typeof p.sent === 'boolean';
+    }))),
     gateway: key<GatewayState>('opalGatewayLeasesV1', initialState, v => {
         const o = object(v);
         return Array.isArray(o.jobs) && ['sequence', 'failures', 'retryAt'].every(k => typeof o[k] === 'number') ? v as GatewayState : initialState();
@@ -111,5 +131,7 @@ export const families = {
         return normalisePrefs(raw, ids);
     }),
     announcementSeen: family('opalCourseAnnSeen_', () => '', v => typeof v === 'string' ? v : ''),
+    scroll: family('opalCourseScroll_', () => 0, v => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0),
+    downloads: family<Record<string, { at: number; sent: boolean }>>('opalCourseDownloads_', () => ({}), v => Object.fromEntries(Object.entries(object(v)).filter((entry): entry is [string, { at: number; sent: boolean }] => typeof object(entry[1]).at === 'number' && typeof object(entry[1]).sent === 'boolean'))),
     opened: family<Record<string, number>>('opalCourseOpened_', () => ({}), v => Object.fromEntries(Object.entries(object(v)).filter((entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1])))),
 };
