@@ -1,12 +1,12 @@
 import { store } from './storage/store.ts';
 import { keys } from './storage/registry.ts';
 // First-paint gate for top-level OPAL pages; frames are never hidden.
-import { isCourseStartPath, parseCoursePath, prefersOriginal, readEnabledMirror, storedRootId, writeEnabledMirror } from './course/route';
+import { isCourseStartPath, isHomePath, parseCoursePath, prefersOriginal, readEnabledMirror, storedRootId, writeEnabledMirror } from './course/route';
 
 (() => {
     if (window.self !== window.top) return;
     const path = location.pathname;
-    const home = path.startsWith('/opal/home') || path === '/opal/' || path === '/opal';
+    const home = isHomePath(path);
     // Course start page: only when the mirrored switch is on and the user did
     // not pick OPAL's own page for this course in this tab.
     const course = home ? null : parseCoursePath(path);

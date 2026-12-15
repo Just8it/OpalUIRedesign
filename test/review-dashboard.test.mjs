@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { getDefaultLayout } from '../src/layout.ts';
+import { isHomePath } from '../src/course/route.ts';
 import { isStableNewFileUrl } from '../src/widgets/whats-new-helpers.ts';
 // Load the pure parser without initializing the palette's browser integrations.
 const source = readFileSync(new URL('../src/command-center.ts', import.meta.url), 'utf8');
@@ -25,4 +26,8 @@ test('default layout is bounded, non-overlapping, and follows the reading order'
         assert.ok(a.x >= 0 && a.y >= 0 && a.w > 0 && a.h > 0 && a.x + a.w <= 12);
         for (const b of layout.slice(i + 1)) assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${a.widgetId} overlaps ${b.widgetId}`);
     }
+});
+test('home path detection matches the start page only, never subpages like notifications', () => {
+    for (const p of ['/opal', '/opal/', '/opal/home', '/opal/home/']) assert.equal(isHomePath(p), true, p);
+    for (const p of ['/opal/home/notifications', '/opal/home/notifications/', '/opal/home/profile', '/opal/home2', '/opal/auth/RepositoryEntry/12']) assert.equal(isHomePath(p), false, p);
 });

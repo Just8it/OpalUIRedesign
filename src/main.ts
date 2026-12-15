@@ -39,6 +39,7 @@ import { bindEditModeHandlers } from './edit-mode';
 import { registerMensaClickHandlers } from './mensa-modal';
 import { openCommandCenter, bindCommandCenter } from './command-center';
 import { initCoursePage, syncCourseViewMirror, type CourseViewDeps } from './course/view';
+import { isHomePath } from './course/route';
 import { initLocale, localeTag } from './i18n/index.ts';
 import { t } from './i18n/messages/shell.ts';
 
@@ -94,11 +95,7 @@ async function isExtensionEnabled(): Promise<boolean> {
 
 /* ── Page detection ───────────────────────────────────────────── */
 function isHomePage(): boolean {
-    return (
-        location.pathname.startsWith('/opal/home') ||
-        location.pathname === '/opal/' ||
-        location.pathname === '/opal'
-    );
+    return isHomePath(location.pathname);
 }
 
 function normalizeMenuText(text: string): string {

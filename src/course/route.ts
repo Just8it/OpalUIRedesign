@@ -15,6 +15,12 @@ export const ENABLED_MIRROR_KEY = 'opalCourseView.enabled';
 export const ROOTS_KEY = 'opalCourseView.roots';
 export const ORIGINAL_PREFIX = 'opalCourseView.original:';
 
+/** OPAL dashboard start page (/opal, /opal/, /opal/home, /opal/home/), excluding subpages like /opal/home/notifications. */
+export function isHomePath(pathname: string): boolean {
+    const clean = pathname.replace(/\/+$/, '');
+    return clean === '/opal' || clean === '/opal/home';
+}
+
 export interface CoursePath {
     courseId: string;
     /** Node id from /CourseNode/<id>, null when the url names the course only. */

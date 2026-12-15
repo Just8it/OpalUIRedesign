@@ -1,6 +1,7 @@
 import { tufastActions, clickTufast } from './tufast';
 import { goodtypeActive, sendToGoodtype } from './goodtype';
 import { t } from './i18n/messages/search.ts';
+import { isHomePath } from './course/route';
 import { store } from './storage/store.ts';
 import { openFile } from './core/file-opening';
 import { keys } from './storage/registry.ts';
@@ -61,12 +62,7 @@ async function saveToHistory(query: string): Promise<void> {
 /* ── Helpers ──────────────────────────────────────────────────── */
 
 function getActiveCourseId(): string {
-    const isHome = (
-        location.pathname.startsWith('/opal/home') ||
-        location.pathname === '/opal/' ||
-        location.pathname === '/opal'
-    );
-    if (isHome) return '';
+    if (isHomePath(location.pathname)) return '';
     const firstCrumb = document.querySelector<HTMLAnchorElement>(
         '.o_breadcrumb a, nav.breadcrumb a, [class*="breadcrumb"] a'
     );
