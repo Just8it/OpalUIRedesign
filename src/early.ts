@@ -1,5 +1,5 @@
 import { store } from './storage/store.ts';
-import { keys } from './storage/registry.ts';
+import { earlyKeys } from './storage/early-keys.ts';
 // First-paint gate for top-level OPAL pages; frames are never hidden.
 import { isCourseStartPath, isHomePath, parseCoursePath, prefersOriginal, readEnabledMirror, storedRootId, writeEnabledMirror } from './course/route';
 
@@ -28,7 +28,7 @@ import { isCourseStartPath, isHomePath, parseCoursePath, prefersOriginal, readEn
     document.addEventListener('opal-dashboard-ready', () => window.clearTimeout(timer), { once: true });
     // Read the authoritative switches asynchronously; hiding must not wait for storage.
     try {
-        void Promise.all([store.get(keys.enabled), store.get(keys.courseView)]).then(([enabled, courseEnabled]) => {
+        void Promise.all([store.get(earlyKeys.enabled), store.get(earlyKeys.courseView)]).then(([enabled, courseEnabled]) => {
             if (!enabled) { restore(); return; }
             if (courseView && !courseEnabled) {
                 writeEnabledMirror(false);

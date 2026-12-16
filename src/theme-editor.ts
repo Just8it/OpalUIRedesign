@@ -83,7 +83,7 @@ function buildColorPicker(
     container: HTMLElement,
     initialColor: string,
     onChange: (hex: string) => void,
-): { setColor: (hex: string) => void } {
+): { setColor: (hex: string) => void; destroy: () => void } {
 
     const hsv = hexToHsv(initialColor);
     let currentH = hsv.h;
@@ -167,6 +167,7 @@ function buildColorPicker(
     }
 
     // -- Drag logic --
+    const pickerAbort = new AbortController();
     function addDrag(
         target: HTMLElement,
         onMove: (x: number, y: number) => void,
@@ -183,14 +184,14 @@ function buildColorPicker(
             onMove(x, y);
         }
 
-        target.addEventListener('mousedown', (e) => { dragging = true; handle(e); });
-        target.addEventListener('touchstart', (e) => { dragging = true; handle(e); }, { passive: false });
+        target.addEventListener('mousedown', (e) => { dragging = true; handle(e); }, { signal: pickerAbort.signal });
+        target.addEventListener('touchstart', (e) => { dragging = true; handle(e); }, { passive: false, signal: pickerAbort.signal });
 
-        window.addEventListener('mousemove', (e) => { if (dragging) handle(e); });
-        window.addEventListener('touchmove', (e) => { if (dragging) handle(e); }, { passive: false });
+        window.addEventListener('mousemove', (e) => { if (dragging) handle(e); }, { signal: pickerAbort.signal });
+        window.addEventListener('touchmove', (e) => { if (dragging) handle(e); }, { passive: false, signal: pickerAbort.signal });
 
-        window.addEventListener('mouseup', () => { dragging = false; });
-        window.addEventListener('touchend', () => { dragging = false; });
+        window.addEventListener('mouseup', () => { dragging = false; }, { signal: pickerAbort.signal });
+        window.addEventListener('touchend', () => { dragging = false; }, { signal: pickerAbort.signal });
     }
 
     addDrag(svWrap, (x, y) => {
@@ -220,6 +221,9 @@ function buildColorPicker(
             currentV = hsv.v;
             drawSV();
             updatePointers();
+        },
+        destroy() {
+            pickerAbort.abort();
         },
     };
 }
@@ -262,6 +266,8 @@ export async function openThemeEditor(): Promise<void> {
         draft.accent,
         hex => { setAccent(panel, hex, 'picker'); },
     );
+    const prevStop = stopReposition;
+    stopReposition = () => { prevStop?.(); picker.destroy(); };
     bindEvents(panel, picker);
 
     releaseFocus = bindDialogKeyboard(

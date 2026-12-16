@@ -1,4 +1,4 @@
-import { courseMessages, t } from '../i18n/messages/course.ts';
+import { t } from '../i18n/messages/course.ts';
 import { store } from '../storage/store.ts';
 import { keys, families } from '../storage/registry.ts';
 import { storageAdmin } from '../storage/admin.ts';
@@ -217,7 +217,7 @@ export function loadCourse(courseId: string, onUpdate: (snapshot: CourseSnapshot
             // A course start page that shows the lecturer's own page becomes "Kursinfo", first in the course
             // content. Its frame address is already known here, so the start page is not fetched twice.
             const introFrame = parseFrameUrl(html, url);
-            if (introFrame) sections.unshift({ nodeId: tree.id, title: courseMessages.de.courseInfo, kind: 'page', rawType: 'root', path: [], url, state: 'pending', entries: [], frameUrl: introFrame });
+            if (introFrame) sections.unshift({ nodeId: tree.id, title: t('courseInfo'), kind: 'page', rawType: 'root', path: [], url, state: 'pending', entries: [], frameUrl: introFrame });
             // Continue an interrupted load: finished sections come back from the partial snapshot.
             const resumed = force ? new Map() : resumableSections(previous, Date.now(), options.background ? 24 * 60 * 60 * 1000 : RESUME_MS);
             for (const [i, s] of sections.entries()) {
@@ -225,7 +225,8 @@ export function loadCourse(courseId: string, onUpdate: (snapshot: CourseSnapshot
                 if (done && s.state === 'pending' && done.kind === s.kind) sections[i] = structuredClone(done);
             }
             const announcementsDone = sections.some(s => s.kind === 'announcements' && s.state !== 'pending');
-            snapshot = { courseId, title: tree.title, semester: plainText(html).match(/(?:Wintersemester|Sommersemester)\s+\d{4}(?:\s*\/\s*\d{4})?/)?.[0], url, tree, sections, announcements: announcementsDone && previous ? structuredClone(previous.announcements) : [], fetchedAt: 0, previousVisit };
+            const semester = plainText(html).match(/(?:(?:Winter|Sommer)semester|(?:Winter|Summer)\s+semester|WiSe|SoSe|\b[WS]S)\s+\d{2,4}(?:\s*\/\s*\d{2,4})?/i)?.[0];
+            snapshot = { courseId, title: tree.title, semester, url, tree, sections, announcements: announcementsDone && previous ? structuredClone(previous.announcements) : [], fetchedAt: 0, previousVisit };
             emit('loading');
             // Store progress while loading, so a reload of the page in between loses nothing.
             let lastSave = Date.now();

@@ -3,7 +3,7 @@
 import { cardMenu, cardPrefs } from './course-cards';
 import { t } from '../i18n/messages/widgets.ts';
 import type { Widget, CourseItem } from '../types.ts';
-import { escapeHtml, safeHref } from '../utils';
+import { escapeAttr, escapeHtml, safeHref } from '../utils';
 import { parseCourseListItems } from './course-list-scraper';
 
 /** All enrolled courses from the RepositoryPortletStudent. */
@@ -35,7 +35,7 @@ export const coursesWidget: Widget<CourseItem[]> = {
         }
 
         const rows = items.map(item => cardMenu(item, `
-        <a href="${safeHref(item.href)}" class="opal-row" title="${escapeHtml(item.title)}">
+        <a href="${safeHref(item.href)}" class="opal-row" title="${escapeAttr(item.title)}">
           <span class="opal-row-title">${escapeHtml(cardPrefs(item).name || item.title)}</span>
         </a>`, false)).join('');
 

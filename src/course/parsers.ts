@@ -16,7 +16,7 @@ export function attrs(tag: string): Record<string, string> {
 export function safeFetchUrl(url: string): boolean {
     try {
         const u = new URL(url);
-        return u.origin === 'https://bildungsportal.sachsen.de' && u.pathname.startsWith('/opal/') && !u.username && !u.password && !u.hash && !/[?&]\d+-\d+\./.test(url) && !/logout|signout|delete|unsubscribe|action|ical|calendarfeed/i.test(url);
+        return u.origin === 'https://bildungsportal.sachsen.de' && u.pathname.startsWith('/opal/') && !u.username && !u.password && !u.hash && !/[?&]\d+-\d+\./.test(url) && !/(?:^|[/?&=._-])(?:logout|signout|delete|unsubscribe|action|ical|calendarfeed)(?:$|[/?&=._-])/i.test(url);
     } catch { return false; }
 }
 
@@ -43,7 +43,7 @@ export function parseLinks(html: string, base: string, folderPath: string[] = []
         const fileName = (() => { try { return decodeURIComponent(u.pathname.split('/').pop() ?? '').replace(/\+/g, ' '); } catch { return ''; } })();
         const extension = /\.([a-z0-9]{1,8})$/i.exec(fileName)?.[1].toLowerCase();
         const external = u.origin !== 'https://bildungsportal.sachsen.de';
-        const kind = /(^|\.)(videocampus\.sachsen\.de|youtube\.com|youtu\.be|vimeo\.com|panopto\.com)$/.test(u.hostname) ? 'video' : extension && (!external || /^(pdf|zip|docx?|pptx?|xlsx?|mp4)$/i.test(extension)) ? 'file' : 'link';
+        const kind = /(^|\.)(videocampus\.sachsen\.de|video\.tu-dresden\.de|lecture\.tu-dresden\.de|bbb\.tu-dresden\.de|zoom\.us|youtube\.com|youtu\.be|vimeo\.com|panopto\.com)$/.test(u.hostname) ? 'video' : extension && (!external || /^(pdf|zip|docx?|pptx?|xlsx?|mp4)$/i.test(extension)) ? 'file' : 'link';
         const label = a['data-file-name'] || a.text || a.title;
         const old = entries.get(u.href);
         if (old && (!label || old.title !== old.fileName)) continue;
@@ -81,7 +81,7 @@ export function nextPageUrl(html: string, nodeUrl: string): string | undefined {
     let nodePath: string;
     try { nodePath = new URL(nodeUrl).pathname; } catch { return undefined; }
     for (const a of anchors(html)) {
-        if (!/nächsten Seite/.test(a.title ?? '') || a['aria-disabled'] === 'true' || !a.href) continue;
+        if (a['aria-disabled'] === 'true' || !a.href) continue;
         let u: URL;
         try { u = new URL(a.href, nodeUrl); } catch { continue; }
         if (u.origin !== 'https://bildungsportal.sachsen.de' || u.pathname !== nodePath) continue;
@@ -99,7 +99,7 @@ export function parseFolder(html: string, base: string, folderPath: string[] = [
         const links = parseLinks(row[1], base, folderPath).filter(e => e.url.startsWith(root));
         const anchorId = attrs(row[1].match(/<a\b[^>]*data-file-name[^>]*>/i)?.[0] ?? '').id;
         for (const entry of links) {
-            if (/icon-folder\b|title=["']Ordner["']/i.test(row[1])) folders.push({ url: entry.url, title: entry.title, clickUrl: anchorId ? clicks.get(anchorId) : undefined });
+            if (/icon-folder\b|title=["'](?:Ordner|Folder)["']/i.test(row[1])) folders.push({ url: entry.url, title: entry.title, clickUrl: anchorId ? clicks.get(anchorId) : undefined });
             else {
                 entry.kind = 'file';
                 entry.sizeText = plainText(row[1]).match(/\d+(?:[,.]\d+)?\s*(?:Bytes?|[KMGT]?B)\b/i)?.[0];
@@ -108,10 +108,10 @@ export function parseFolder(html: string, base: string, folderPath: string[] = [
             }
         }
     }
-    const paging = anchors(html).filter(a => /Seite\s+\d+|zur nächsten Seite|zur letzten Seite/.test(a.title ?? '') && a['aria-current'] !== 'page' && a['aria-disabled'] !== 'true');
+    const paging = anchors(html).filter(a => (/Seite\s+\d+|zur nächsten Seite|zur letzten Seite|Page\s+\d+|next page|last page/i.test(a.title ?? '') || /-pager-(?:nextItem-next|lastItem-last|navigation-\d+-pageLink)$/.test(a.href ?? '')) && a['aria-current'] !== 'page' && a['aria-disabled'] !== 'true');
     const pages = paging.flatMap(a => { try { const url = new URL(a.href, base).href; return safeFetchUrl(url) ? [url] : []; } catch { return []; } });
-    // "Sie dürfen Dateien hochladen." plus the upload button mark a hand-in folder.
-    const canUpload = /Sie d(?:ü|&uuml;)rfen Dateien hochladen|title=["']Datei hochladen["']/.test(html);
+    // "Sie dürfen Dateien hochladen." / English equivalent plus the upload button mark a hand-in folder.
+    const canUpload = /Sie d(?:ü|&uuml;)rfen Dateien hochladen|allowed to upload|title=["'](?:Datei hochladen|Upload file)["']/i.test(html);
     return { entries, folders, pages, canUpload, incomplete: paging.some(a => { try { return !a.href || !safeFetchUrl(new URL(a.href, base).href); } catch { return true; } }) };
 }
 
@@ -215,7 +215,7 @@ export function parseAnnouncements(html: string, url: string): CourseAnnouncemen
         const title = plainText(block.match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/i)?.[1] ?? '');
         if (!title) return [];
         const content = block.split(/<div\b[^>]*class=["']post-content["'][^>]*>/i)[1] ?? '';
-        return [{ title, date: parseDate(plainText(block.split(/<h3\b/i)[0])), author: plainText(block.match(/<a\b[^>]*title=["']Profil anzeigen[^>]*>([\s\S]*?)<\/a>/i)?.[1] ?? '') || undefined, text: plainText(content).slice(0, 600), url }];
+        return [{ title, date: parseDate(plainText(block.split(/<h3\b/i)[0])), author: plainText(block.match(/<a\b[^>]*title=["'](?:Profil anzeigen|Show profile)[^>]*>([\s\S]*?)<\/a>/i)?.[1] ?? '') || undefined, text: plainText(content).slice(0, 600), url }];
     });
 }
 

@@ -1,6 +1,7 @@
 import { homeBlockTitle } from '../home/config.ts';
 import { offerUndo } from '../../undo';
 import { bindFileTools } from './file-tools';
+import { bindCourseNotes } from './notes';
 import { doneEntries } from '../render/home-shared';
 import { onGoodtypeChange, sendToGoodtype } from '../../goodtype';
 import type { EntryCategory } from '../find/types.ts';
@@ -1165,6 +1166,7 @@ export function createController(context: Context) {
         const stopOpened = store.watch(families.opened(context.courseId), next => { opened = next; schedule(); });
         const stopGoodtype = onGoodtypeChange(() => render());
         const stopNativeTools = bindNativeCourseTools(root, message => announce(message));
+        const stopNotes = bindCourseNotes(root, context.courseId);
 
         return {
             destroy() {
@@ -1174,6 +1176,7 @@ export function createController(context: Context) {
                 stopOpened();
                 stopGoodtype();
                 stopNativeTools();
+                stopNotes();
                 root.removeEventListener('scroll', sticky);
                 stopNavSort();
                 stopHomeSort();

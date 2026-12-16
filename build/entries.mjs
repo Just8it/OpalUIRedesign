@@ -11,7 +11,6 @@ export const bundles = [
     { entry: 'src/main.ts', outfile: 'dist/content.js', format: 'iife' },
     { entry: 'src/main-world.ts', outfile: 'dist/main-world.js', format: 'iife' },
     { entry: 'src/background.ts', outfile: 'dist/background.js', format: 'iife' },
-    { entry: 'src/extension-options.ts', outfile: 'dist/options-opener.js', format: 'esm' },
 ];
 // Both browsers currently use identical bundles and assets; only the manifest differs.
 export const staticAssets = ['styles', 'icons', 'popup', 'options', '_locales'];

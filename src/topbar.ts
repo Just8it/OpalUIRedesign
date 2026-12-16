@@ -93,7 +93,7 @@ export function editModeButtons(): string {
 /** Render the top bar */
 export function buildTopbar(user: UserInfo, editMode: boolean, options: { customizeLabel?: string; inbox?: boolean } = {}): string {
   const guest = isGuest();
-  const initials = getInitials(user.name);
+  const initials = escapeHtml(getInitials(user.name));
 
   const userArea = guest
     ? `<button type="button" id="opal-login-btn" class="opal-login-pill">${t('loginButton')}</button>`

@@ -253,6 +253,9 @@ const de = {
     unitCount: { one: '{count} Einheit', other: '{count} Einheiten' },
     unpin: 'Lösen',
     upload: 'Hochladen',
+    courseNotes: 'Kursnotizen',
+    courseNotesPlaceholder: 'Raumänderungen, Prüfungstermine, Passwörter, Sprechstunden …',
+    courseNotesSaved: 'Gespeichert',
 };
 
 const en = {
@@ -508,6 +511,9 @@ const en = {
     unitCount: { one: '{count} unit', other: '{count} units' },
     unpin: 'Unpin',
     upload: 'Upload',
+    courseNotes: 'Course notes',
+    courseNotesPlaceholder: 'Room changes, exam dates, passwords, office hours…',
+    courseNotesSaved: 'Saved',
 };
 
 export const t = defineMessages(de, en);

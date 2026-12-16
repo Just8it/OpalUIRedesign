@@ -504,6 +504,28 @@ function _openCommandCenter(initialQuery: string): void {
         if (e.key === 'Tab' && mode === 'search') { const options = availableChips(allResults); e.preventDefault(); e.stopPropagation(); category = options[(options.findIndex(([key]) => key === category) + (e.shiftKey ? -1 : 1) + options.length) % options.length][0]; selectedIdx = 0; rerender(); return; }
         if (e.altKey && e.key === 'Enter') { e.preventDefault(); openSolution(); return; }
         if (e.altKey && e.key.toLowerCase() === 'e') { e.preventDefault(); toggleRanking(); rerender(); return; }
+        if (e.altKey && e.key.toLowerCase() === 'd') {
+            const hit = results[selectedIdx];
+            if (hit && hit.node.type === 'file') {
+                e.preventDefault();
+                void openFile(hit.node.url, { courseId: hit.node.courseId, download: true, folder: false });
+            }
+            return;
+        }
+        if (e.altKey && e.key.toLowerCase() === 'g') {
+            const row = resultsEl.querySelectorAll<HTMLElement>('.opal-cmd-result')[selectedIdx];
+            const btn = row?.querySelector<HTMLButtonElement>('[data-goodtype]');
+            if (btn) { e.preventDefault(); btn.click(); }
+            return;
+        }
+        if (e.altKey && e.key.toLowerCase() === 'c') {
+            const hit = results[selectedIdx];
+            if (hit?.node.url && !isSyntheticNode(hit.node)) {
+                e.preventDefault();
+                void navigator.clipboard?.writeText(hit.node.url);
+            }
+            return;
+        }
         if (e.key === 'ArrowDown') { e.preventDefault(); navigate(+1); }
         else if (e.key === 'ArrowUp')   { e.preventDefault(); navigate(-1); }
         else if (e.key === 'Enter')     { e.preventDefault(); void openSelected(e.shiftKey); }
@@ -537,6 +559,7 @@ function _openCommandCenter(initialQuery: string): void {
             void sendToGoodtype({ folderPath, url: hit.node.url, courseId: hit.node.courseId, courseTitle: hit.path[0] ?? '', title: hit.node.title, category: hit.node.category, item }).then(result => {
                 send.removeAttribute('aria-busy');
                 const message = result.ok ? t('resultGoodtypeStarted') : t('resultGoodtypeFailed', { reason: result.error });
+                send.classList.remove('is-sent', 'is-failed');
                 send.classList.add(result.ok ? 'is-sent' : 'is-failed');
                 send.title = message;
                 const status = overlay.querySelector<HTMLElement>('#opal-cmd-goodtype-status');
@@ -569,7 +592,7 @@ function _openCommandCenter(initialQuery: string): void {
 export function bindCommandCenter(favorites: Map<string, CourseItem>): void {
     _favorites = favorites;
     document.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'k') {
             e.preventDefault();
             e.stopPropagation();
             openCommandCenter();

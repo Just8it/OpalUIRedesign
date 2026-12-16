@@ -206,7 +206,16 @@ export function flushScrapedDeadlines(): Promise<void> {
     });
 }
 
+export function restoreInList(list: ScrapedDeadline[], id: string): ScrapedDeadline[] {
+    return list.map(e => (e.id === id ? { ...e, dismissed: undefined } : e));
+}
+
 export function dismissScrapedDeadline(id: string): Promise<void> {
     if (!hasStorage()) return Promise.resolve();
     return serialized(() => readModifyWrite(list => dismissInList(list, id)));
+}
+
+export function restoreScrapedDeadline(id: string): Promise<void> {
+    if (!hasStorage()) return Promise.resolve();
+    return serialized(() => readModifyWrite(list => restoreInList(list, id)));
 }

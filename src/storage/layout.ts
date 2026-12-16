@@ -14,6 +14,7 @@ export function getDefaultLayout(): LayoutEntry[] {
         { widgetId: 'recent', x: 0, y: 17, w: 4, h: 3, hidden: true },
         { widgetId: 'institution', x: 4, y: 17, w: 4, h: 3, hidden: true },
         { widgetId: 'toolbox', x: 8, y: 17, w: 4, h: 3, hidden: true },
+        { widgetId: 'progress', x: 0, y: 20, w: 4, h: 4, hidden: true },
         { widgetId: 'whats-new', x: 4, y: 20, w: 4, h: 4, hidden: true },
         { widgetId: 'deadline', x: 8, y: 20, w: 4, h: 4, hidden: true },
     ];

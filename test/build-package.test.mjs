@@ -7,9 +7,9 @@ const fixture = () => new Map([
  ['popup/popup.js', "import { open } from '../dist/options-opener.js';"],
  ['dist/options-opener.js', 'export const open = () => {};'],
 ]);
-test('options opener ships and a missing import fails loudly', () => {
+test('missing relative JS imports fail loudly', () => {
  const files = fixture(); validatePackage(files);
- assert.ok(bundles.some(b => b.outfile === 'dist/options-opener.js' && b.format === 'esm'));
+ assert.ok(bundles.every(b => b.outfile !== 'dist/options-opener.js'));
  files.delete('dist/options-opener.js');
  assert.throws(() => validatePackage(files), /popup\/popup.js -> ..\/dist\/options-opener.js/);
 });

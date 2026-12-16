@@ -2,7 +2,7 @@
 
 import { t } from '../i18n/messages/widgets.ts';
 import type { Widget } from '../types.ts';
-import { escapeHtml, safeHref } from '../utils';
+import { escapeAttr, escapeHtml, safeHref } from '../utils';
 
 interface GroupItem {
     title: string;
@@ -47,7 +47,7 @@ export const groupsWidget: Widget<GroupItem[]> = {
         }
 
         const rows = items.slice(0, 8).map(item => `
-        <a href="${safeHref(item.href)}" class="opal-row" title="${escapeHtml(item.title)}">
+        <a href="${safeHref(item.href)}" class="opal-row" title="${escapeAttr(item.title)}">
           <span class="opal-row-title">${escapeHtml(item.title)}</span>
         </a>`).join('');
 

@@ -18,6 +18,7 @@ export function renderHeader(title: string): string {
       </div>
       <div class="opal-course-tools">
         <button type="button" class="opal-course-icon-btn" id="opal-file-tools" aria-haspopup="dialog" aria-label="${t('fileTools')}" title="${t('fileTools')} (Alt+Shift+F)">${ICON.file}</button>
+        <button type="button" class="opal-course-icon-btn" id="opal-course-notes" aria-haspopup="dialog" aria-label="${t('courseNotes')}" title="${t('courseNotes')}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
         <button type="button" class="opal-course-icon-btn" id="opal-course-favorite" aria-pressed="false" aria-label="${t('favoriteAdd')}" title="${t('favoriteAdd')}" hidden>${ICON.star}</button>
         <button type="button" class="opal-course-icon-btn" id="opal-course-subscriptions" aria-haspopup="dialog" aria-label="${t('courseSubscriptions')}" title="${t('courseSubscriptions')}" hidden>${ICON.bell}</button>
         <button type="button" class="opal-course-icon-btn" id="opal-course-refresh" aria-label="${t('refresh')}" title="${t('refresh')}">${ICON.refresh}</button>

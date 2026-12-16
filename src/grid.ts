@@ -105,11 +105,18 @@ export function buildWidgetGrid(
       </div>
     </section>` : '';
 
+  const emptyDashboard = !editMode && visibleEntries.length === 0 ? `
+    <div class="opal-empty bento-card max-w-md mx-auto mt-12 p-6 text-center">
+      <p class="opal-empty-title">${t('gridHidden')}</p>
+      <button type="button" class="opal-btn opal-btn-primary mt-3" data-opal-enter-edit>${t('topbarCustomizeHome')}</button>
+    </div>` : '';
+
   return `
     <main class="w-full flex-1 p-6 md:p-8 max-w-7xl mx-auto">
       <div id="opal-widget-grid" class="grid-stack ${editMode ? 'edit-mode' : ''}">
         ${widgetItems}
       </div>
+      ${emptyDashboard}
       ${hiddenPanel}
     </main>`;
 }

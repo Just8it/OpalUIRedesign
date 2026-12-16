@@ -17,10 +17,13 @@ import {
     loadScrapedDeadlines,
     loadScrapedDeadlinesEnabled,
     dismissScrapedDeadline,
+    restoreScrapedDeadline,
     dismissInList,
+    restoreInList,
     visibleScrapedDeadlines,
     type ScrapedDeadline,
 } from '../core/deadline-store';
+import { offerUndo } from '../undo';
 import type { DeadlineKind } from '../core/deadline-parser';
 
 /* ── Constants ─────────────────────────────────────────────── */
@@ -77,9 +80,48 @@ document.addEventListener('click', (e) => {
     e.stopPropagation();
     const id = btn.dataset.deadlineId;
     if (!id) return;
+    const item = cachedScraped.find(d => d.id === id);
     cachedScraped = dismissInList(cachedScraped, id);
     rerenderDeadlines();
     void dismissScrapedDeadline(id);
+    offerUndo(
+        document.getElementById('opal-modern-ui') ?? document.body,
+        `${t('deadlineDismiss')} · ${item?.title || t('deadlineFallbackTitle')}`,
+        () => {
+            cachedScraped = restoreInList(cachedScraped, id);
+            rerenderDeadlines();
+            void restoreScrapedDeadline(id);
+        },
+    );
+});
+
+document.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target?.closest('#opal-modern-ui [data-deadline-export]')) return;
+    e.preventDefault();
+    const upcoming = getUpcoming(cachedEvents, scrapedEnabled ? cachedScraped : []);
+    if (!upcoming.length) return;
+    const fmt = (iso: string) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+    const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1');
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//OPAL Redesign//Deadlines//EN'];
+    for (const u of upcoming) {
+        const uid = u.source === 'calendar' ? u.ev.id : u.item.id;
+        const summary = u.source === 'calendar' ? u.ev.title : (u.item.title || t('deadlineFallbackTitle'));
+        const start = u.source === 'calendar' ? u.ev.start : u.item.due;
+        const end = u.source === 'calendar' ? u.ev.end : u.item.due;
+        const desc = u.source === 'opal' ? [u.item.courseTitle, u.item.pageUrl].filter(Boolean).join(' — ') : '';
+        lines.push('BEGIN:VEVENT', `UID:${esc(uid)}@opal-redesign`, `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`, `SUMMARY:${esc(summary)}`);
+        if (desc) lines.push(`DESCRIPTION:${esc(desc)}`);
+        lines.push('END:VEVENT');
+    }
+    lines.push('END:VCALENDAR');
+    const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'opal-deadlines.ics';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 
 /* ── Countdown helpers ─────────────────────────────────────── */
@@ -164,11 +206,15 @@ function renderEvent(ev: RichEvent): string {
     const { label, urgency } = formatCountdown(ev.msUntil);
     const context = eventContext(ev);
     const line  = formatEventLine(ev.start, ev.end, ev.location);
+    const match = matchEventToCourse(ev.title);
+    const titleHtml = match
+        ? `<a class="deadline-scraped-link block text-[13px] text-opal-text leading-snug truncate" href="${safeHref(match.course.href)}" title="${escapeAttr(match.course.title)}">${escapeHtml(ev.title)}</a>`
+        : `<p class="text-[13px] text-opal-text leading-snug truncate">${escapeHtml(ev.title)}</p>`;
 
     return `
     <div class="deadline-card flex items-start gap-3 py-2">
       <div class="flex-1 min-w-0">
-        <p class="text-[13px] text-opal-text leading-snug truncate">${escapeHtml(ev.title)}</p>
+        ${titleHtml}
         ${context ? `<p class="text-xs text-opal-text-muted truncate">${escapeHtml(context)}</p>` : ''}
         <p class="text-xs text-opal-text-muted truncate">${line}</p>
       </div>
@@ -244,6 +290,7 @@ export const deadlineWidget: Widget<CalendarEvent[]> = {
         const rows = upcoming.map(u => (u.source === 'calendar' ? renderEvent(u.ev) : renderScraped(u.item, u.msUntil))).join('');
         // Detected deadlines are a convenience, not a source of truth: say so wherever one is shown.
         const note = upcoming.some(u => u.source === 'opal') ? `<p class="text-xs text-opal-text-muted pt-2">${t('deadlineUnofficial')}</p>` : '';
-        return `<div>${rows}${note}</div>`;
+        const exportBtn = `<div class="pt-2"><button type="button" class="opal-btn text-xs" data-deadline-export>${t('deadlineExportIcs')}</button></div>`;
+        return `<div>${rows}${note}${exportBtn}</div>`;
     },
 };

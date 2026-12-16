@@ -134,4 +134,5 @@ export const families = {
     scroll: family('opalCourseScroll_', () => 0, v => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0),
     downloads: family<Record<string, { at: number; sent: boolean }>>('opalCourseDownloads_', () => ({}), v => Object.fromEntries(Object.entries(object(v)).filter((entry): entry is [string, { at: number; sent: boolean }] => typeof object(entry[1]).at === 'number' && typeof object(entry[1]).sent === 'boolean'))),
     opened: family<Record<string, number>>('opalCourseOpened_', () => ({}), v => Object.fromEntries(Object.entries(object(v)).filter((entry): entry is [string, number] => typeof entry[1] === 'number' && Number.isFinite(entry[1])))),
+    courseNotes: family<string>('opalCourseNotes_', () => '', v => typeof v === 'string' ? v.slice(0, 10_000) : ''),
 };

@@ -89,7 +89,9 @@ export function bindFileTools(root: HTMLElement, courseId: string, source: () =>
             status.textContent = visible.length ? t('fileStatus', { count: selected.size }) : t('fileEmpty');
             button('download').disabled = button('unread').disabled = !selected.size;
             button('send').hidden = !goodtypeActive();
-            button('send').disabled = !selected.size || [...selected].some((i) => !isPdfFile(undefined, i.entry.url));
+            const hasNonPdf = [...selected].some((i) => !isPdfFile(undefined, i.entry.url));
+            button('send').disabled = !selected.size || hasNonPdf;
+            button('send').title = hasNonPdf ? 'PDF only' : '';
             button('copy').hidden = button('pin').hidden = selected.size !== 1;
             const first = [...selected][0];
             if (first) button('pin').textContent = t(pinned.includes(first.entry.url) ? 'unpin' : 'pin');
@@ -176,10 +178,12 @@ export function bindFileTools(root: HTMLElement, courseId: string, source: () =>
         const run = async (send: boolean) => {
             const queue = [...selected];
             let count = 0;
-            dialog.querySelectorAll('button,input,select').forEach((el) => el.setAttribute('disabled', ''));
+            dialog.querySelectorAll('button:not([data-close]),input,select').forEach((el) => el.setAttribute('disabled', ''));
             try {
-                for (const { entry, category, number } of queue) {
+                for (let idx = 0; idx < queue.length; idx++) {
                     if (!dialog.open) break;
+                    const { entry, category, number } = queue[idx];
+                    status.textContent = `${idx + 1} / ${queue.length} · ${entry.fileName || entry.title}`;
                     const ok = send
                         ? (
                               await sendToGoodtype({

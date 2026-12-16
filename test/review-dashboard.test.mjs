@@ -5,6 +5,8 @@ import { stripTypeScriptTypes } from 'node:module';
 import { getDefaultLayout } from '../src/layout.ts';
 import { isHomePath } from '../src/course/route.ts';
 import { isStableNewFileUrl } from '../src/widgets/whats-new-helpers.ts';
+import { escapeHtml } from '../src/utils.ts';
+import { nextPageUrl, parseFolder, safeFetchUrl } from '../src/course/parsers.ts';
 // Load the pure parser without initializing the palette's browser integrations.
 const source = readFileSync(new URL('../src/command-center.ts', import.meta.url), 'utf8');
 const parser = source.slice(source.indexOf('export function parseCommandQuery'), source.indexOf('function findCommandActions'));
@@ -30,4 +32,19 @@ test('default layout is bounded, non-overlapping, and follows the reading order'
 test('home path detection matches the start page only, never subpages like notifications', () => {
     for (const p of ['/opal', '/opal/', '/opal/home', '/opal/home/']) assert.equal(isHomePath(p), true, p);
     for (const p of ['/opal/home/notifications', '/opal/home/notifications/', '/opal/home/profile', '/opal/home2', '/opal/auth/RepositoryEntry/12']) assert.equal(isHomePath(p), false, p);
+});
+test('escapeHtml escapes quotes for safe attribute interpolation', () => {
+    assert.equal(escapeHtml('Math "A" & <B>'), 'Math &quot;A&quot; &amp; &lt;B&gt;');
+});
+test('safeFetchUrl allows words containing action but rejects action/logout endpoints', () => {
+    assert.equal(safeFetchUrl('https://bildungsportal.sachsen.de/opal/FolderResource/123/reaction_kinetics.pdf'), true);
+    assert.equal(safeFetchUrl('https://bildungsportal.sachsen.de/opal/FolderResource/123/interaction.html'), true);
+    assert.equal(safeFetchUrl('https://bildungsportal.sachsen.de/opal/auth/logout'), false);
+    assert.equal(safeFetchUrl('https://bildungsportal.sachsen.de/opal/auth/RepositoryEntry/12?action=delete'), false);
+});
+test('English OPAL folder pagination and upload detection work without German titles', () => {
+    const base = 'https://bildungsportal.sachsen.de/opal/auth/RepositoryEntry/12/CourseNode/34';
+    const html = `<a title="Go to next page" href="?5-1.-table-pager-nextItem-next">Next</a><button title="Upload file">Upload</button>`;
+    assert.equal(nextPageUrl(html, base), `${base}?5-1.-table-pager-nextItem-next`);
+    assert.equal(parseFolder(html, base).canUpload, true);
 });

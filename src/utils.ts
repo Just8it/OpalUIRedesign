@@ -22,11 +22,9 @@ export function truncate(title: string, maxLen = 60): string {
     return title.substring(0, maxLen - 1).trim() + '\u2026';
 }
 
-/** HTML-escape text content */
+/** HTML-escape text content (safe in both text nodes and quoted attributes). */
 export function escapeHtml(text: string): string {
-    const el = document.createElement('span');
-    el.textContent = text;
-    return el.innerHTML;
+    return escapeAttr(text);
 }
 
 /** Escape text for use inside quoted HTML attributes. */

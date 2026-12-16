@@ -427,7 +427,8 @@ chrome.commands.onCommand.addListener(command => {
 });
 
 // Content scripts may not expose openOptionsPage; the background always does.
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (sender.id !== chrome.runtime.id) return;
     if (message?.type !== 'opal-open-options') return;
     try {
         chrome.runtime.openOptionsPage(() => {

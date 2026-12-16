@@ -171,6 +171,12 @@ export async function addCustomEvent(event: Omit<CalendarEvent, 'id'>): Promise<
     await saveCalendarEvents(existing);
 }
 
+export async function deleteCustomEvent(id: string): Promise<void> {
+    const existing = await loadCalendarEvents();
+    const filtered = existing.filter(e => e.id !== id);
+    if (filtered.length !== existing.length) await saveCalendarEvents(filtered);
+}
+
 export async function clearCalendarEvents(): Promise<void> {
     await saveCalendarEvents([]);
 }

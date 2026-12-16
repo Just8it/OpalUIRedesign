@@ -146,13 +146,16 @@ export async function initCourseCards(refresh: () => void) {
                     .join('') ?? ''
             }
             <div class="file-options"><label>${t('fileName')} <input maxlength="80" name="alias" value="${escapeAttr(card.name ?? '')}"></label>
-            <label>${t('fileColor')} <input type="color" value="${card.color ?? '#2f6fe4'}"></label><button value="save">${t('fileSave')}</button></div>
+            <label>${t('fileColor')} <input type="color" value="${card.color ?? '#2f6fe4'}"></label>${card.color ? `<button value="reset-color">${t('fileRestore')}</button>` : ''}<button value="save">${t('fileSave')}</button></div>
             <footer>${star ? `<button value="star">${t(on ? 'favoriteRemove' : 'favoriteAdd')}</button>` : `<a href="${safeHref(anchor.href.split('#')[0] + '#opal-course-favorite')}">${t('fileStar')}</a>`}
             <button value="archive">${t(card.archived ? 'fileRestore' : 'fileArchive')}</button>
             ${pos >= 0 ? `<button value="earlier" ${pos === 0 ? 'disabled' : ''}>${t('fileEarlier')}</button><button value="later" ${pos === ids.length - 1 ? 'disabled' : ''}>${t('fileLater')}</button>` : ''}</footer></form>`;
         btn.closest('#opal-modern-ui')?.append(dialog);
         dialog.querySelector('[data-resume]')?.addEventListener('click', () => {
             if (last) void recordOpened(id, last.url);
+        });
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) dialog.close();
         });
         dialog.onclose = () => {
             dialog.remove();
@@ -173,15 +176,17 @@ export async function initCourseCards(refresh: () => void) {
                 }
             }
             if (action === 'earlier' || action === 'later') move(id, pos + (action === 'earlier' ? -1 : 1));
-            if (action === 'save' || action === 'archive') {
+            if (action === 'save' || action === 'archive' || action === 'reset-color') {
                 const color = dialog.querySelector<HTMLInputElement>('input[type=color]')?.value;
                 const patch =
                     action === 'archive'
                         ? { archived: !card.archived }
-                        : {
-                              name: dialog.querySelector<HTMLInputElement>('[name=alias]')?.value,
-                              color: color === '#2f6fe4' && !card.color ? undefined : color,
-                          };
+                        : action === 'reset-color'
+                          ? { color: undefined }
+                          : {
+                                name: dialog.querySelector<HTMLInputElement>('[name=alias]')?.value,
+                                color: color === '#2f6fe4' && !card.color ? undefined : color,
+                            };
                 void store.update(keys.courseCards, (map) => ({ ...map, [id]: { ...map[id], ...patch } }));
             }
         };

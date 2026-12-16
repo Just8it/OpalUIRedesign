@@ -9,8 +9,8 @@ import { openSurface, closeSurface } from '../motion';
 import { formatDate } from '../i18n/core.ts';
 import { t } from '../i18n/messages/widgets.ts';
 import type { Widget, CalendarData } from '../types.ts';
-import { escapeHtml } from '../utils';
-import { getEventCourseColor } from '../course-matcher';
+import { escapeAttr, escapeHtml, safeHref } from '../utils';
+import { getEventCourseColor, matchEventToCourse } from '../course-matcher';
 import { bindDialogKeyboard, switchRow } from '../settings';
 import {
   type CalendarEvent,
@@ -20,6 +20,7 @@ import {
   getEventsForMonth,
   getWeekStart,
   addCustomEvent,
+  deleteCustomEvent,
 } from '../calendar-store.ts';
 
 /* ── Types ─────────────────────────────────────────────────── */
@@ -116,15 +117,29 @@ function renderEventList(dayEvents: CalendarEvent[], limit: number, day: Date): 
         <p class="opal-empty-hint">${t('calendarNoEventsHint')}</p>
       </div>`;
   }
-  return dayEvents.slice(0, limit).map(ev => `
-        <div class="cal-event-item">
-          <div class="cal-event-color" style="background:${eventColor(ev)}"></div>
-          <div class="cal-event-info">
+  const rows = dayEvents.slice(0, limit).map(ev => {
+    const match = matchEventToCourse(ev.title);
+    const info = `
             <span class="cal-event-time">${formatDuration(ev.start, ev.end)}</span>
             <span class="cal-event-title">${escapeHtml(ev.title)}</span>
-            ${ev.location ? `<span class="cal-event-location">${escapeHtml(ev.location)}</span>` : ''}
-          </div>
-        </div>`).join('');
+            ${ev.location ? `<span class="cal-event-location">${escapeHtml(ev.location)}</span>` : ''}`;
+    const body = match
+      ? `<a class="cal-event-info cal-event-link" href="${safeHref(match.course.href)}" title="${escapeAttr(match.course.title)}">${info}</a>`
+      : `<div class="cal-event-info">${info}</div>`;
+    const del = ev.sourceFile === 'Manual Entry'
+      ? `<button type="button" class="cal-event-delete" data-cal-delete="${escapeAttr(ev.id)}" aria-label="${escapeAttr(t('calendarDeleteEvent'))}" title="${escapeAttr(t('calendarDeleteEvent'))}">×</button>`
+      : '';
+    return `
+        <div class="cal-event-item">
+          <div class="cal-event-color" style="background:${eventColor(ev)}"></div>
+          ${body}
+          ${del}
+        </div>`;
+  }).join('');
+  const extra = dayEvents.length > limit
+    ? `<p class="text-xs text-opal-text-muted px-2 pt-1">${t('calendarMore', { count: dayEvents.length - limit })}</p>`
+    : '';
+  return rows + extra;
 }
 
 /* ── Build month grid ──────────────────────────────────────── */
@@ -186,12 +201,15 @@ function buildMonthView(state: CalendarState): string {
     selectedDate
   );
 
+  const isCurrentMonth = viewMonth === today.getMonth() && viewYear === today.getFullYear() && selectedDate.getDate() === today.getDate();
+
   return `
     <div class="cal-container cal-month-view">
       <div class="cal-nav">
         ${navButton('prev-month', t('calendarPreviousMonth'), ICON_PREV)}
         <span class="cal-nav-title">${formatDate(monthStart, { month: 'long', year: 'numeric' })}</span>
         <div class="flex items-center gap-0.5">
+          ${isCurrentMonth ? '' : `<button type="button" class="opal-btn text-xs px-2 py-0.5" data-cal-action="today">${t('sharedToday')}</button>`}
           ${navButton('next-month', t('calendarNextMonth'), ICON_NEXT)}
           ${navButton('add-event', t('calendarAddEvent'), ICON_ADD)}
         </div>
@@ -251,12 +269,15 @@ function buildWeekView(state: CalendarState): string {
       year: formatDate(weekStart, { year: 'numeric' }),
     });
 
+  const isSelectedToday = selectedDate.toDateString() === today.toDateString();
+
   return `
     <div class="cal-container cal-week-view">
       <div class="cal-nav">
         ${navButton('prev-week', t('calendarPreviousWeek'), ICON_PREV)}
         <span class="cal-nav-title">${monthLabel}</span>
         <div class="flex items-center gap-0.5">
+          ${isSelectedToday ? '' : `<button type="button" class="opal-btn text-xs px-2 py-0.5" data-cal-action="today">${t('sharedToday')}</button>`}
           ${navButton('next-week', t('calendarNextWeek'), ICON_NEXT)}
           ${navButton('add-event', t('calendarAddEvent'), ICON_ADD)}
         </div>
@@ -321,11 +342,29 @@ function bindCalendarEvents(): void {
           calState.viewYear = d.getFullYear();
           break;
         }
+        case 'today': {
+          const now = new Date();
+          calState.selectedDate = now;
+          calState.viewMonth = now.getMonth();
+          calState.viewYear = now.getFullYear();
+          break;
+        }
         case 'add-event':
           showAddEventModal();
           return;
       }
       rerenderCalendar();
+    });
+  });
+
+  // Delete custom events
+  document.querySelectorAll<HTMLButtonElement>('[data-cal-delete]').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const id = btn.dataset.calDelete;
+      if (!id) return;
+      void deleteCustomEvent(id).then(() => refreshCalendarEvents());
     });
   });
 }
@@ -385,6 +424,7 @@ function showAddEventModal(): void {
         <div class="settings-field">
           <div class="settings-switch-list">${switchRow({ id: 'add-evt-deadline', label: t('calendarMarkDeadline'), description: t('calendarMarkDeadlineHint'), checked: false })}</div>
         </div>
+        <p id="add-evt-error" class="text-xs text-opal-danger" role="alert" hidden></p>
       </div>
 
       <div class="settings-modal-footer">
@@ -421,12 +461,17 @@ function showAddEventModal(): void {
     const location = (document.getElementById('add-evt-location') as HTMLInputElement).value.trim();
     const isDeadline = (document.getElementById('add-evt-deadline') as HTMLInputElement).checked;
 
+    const errorEl = overlay.querySelector<HTMLElement>('#add-evt-error');
     if (!title || !date || !start) {
-      alert(t('calendarRequiredFields'));
+      if (errorEl) {
+        errorEl.textContent = t('calendarRequiredFields');
+        errorEl.hidden = false;
+      }
       return;
     }
+    if (errorEl) errorEl.hidden = true;
 
-    if (!end) end = start;
+    if (!end || end < start) end = start;
 
     const startIso = new Date(`${date}T${start}:00`).toISOString();
     const endIso = new Date(`${date}T${end}:00`).toISOString();

@@ -15,9 +15,10 @@ The second command runs `package-firefox.mjs`. `build/entries.mjs` is the shared
 | src/main.ts | dist/content.js | IIFE |
 | src/main-world.ts | dist/main-world.js | IIFE |
 | src/background.ts | dist/background.js | IIFE |
-| src/extension-options.ts | dist/options-opener.js | ESM |
+| src/popup/main.ts | popup/popup.js | IIFE |
+| src/options/main.ts | options/options.js | IIFE |
 
-It then runs `npx @tailwindcss/cli -i main.css -o styles/modern.css`, collects the declared bundles plus `styles/`, `icons/`, `popup/`, and `options/`, and includes `manifest-firefox.json` as `manifest.json`. Before writing `opal-redesign-firefox.zip`, it validates manifest references and local HTML/JS references in popup and options files. The ESM options opener is imported by the popup.
+It then runs `npx @tailwindcss/cli -i main.css -o styles/modern.css`, collects the declared bundles plus `styles/`, `icons/`, `popup/`, `options/`, and `_locales/`, and includes `manifest-firefox.json` as `manifest.json`. Before writing `opal-redesign-firefox.zip`, it validates manifest references and local HTML/JS references in popup and options files.
 
 For additional checks:
 
@@ -27,7 +28,7 @@ npm run typecheck
 npm run build
 ```
 
-`npm run build` produces the same JS and CSS without packaging. `npm run dev` watches JS and CSS; `npm run dev:js` watches all declared bundles, including the options opener.
+`npm run build` produces the same JS and CSS without packaging. `npm run dev` watches JS and CSS; `npm run dev:js` watches all declared bundles.
 
 To regenerate the reviewer source archive from a Git checkout after installing dependencies:
 

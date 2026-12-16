@@ -16,6 +16,7 @@ import { recentWidget } from './recent';
 import { toolboxWidget } from './toolbox';
 import { mensaWidget } from './mensa';
 import { deadlineWidget } from './deadline';
+import { progressWidget } from './progress';
 
 /** All available widgets, keyed by id */
 export const WIDGETS: Map<string, Widget<any>> = new Map<string, Widget<any>>([
@@ -33,4 +34,5 @@ export const WIDGETS: Map<string, Widget<any>> = new Map<string, Widget<any>>([
     [toolboxWidget.id, toolboxWidget],
     [mensaWidget.id, mensaWidget],
     [deadlineWidget.id, deadlineWidget],
+    [progressWidget.id, progressWidget],
 ]);

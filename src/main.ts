@@ -59,6 +59,7 @@ const lastRendered = new WeakMap<Element, string>();
 
 /** Re-pick the favourites density once layout has settled. */
 let fitFrame = 0;
+let topbarAbort: AbortController | null = null;
 function scheduleFitFavorites(): void {
     cancelAnimationFrame(fitFrame);
     fitFrame = requestAnimationFrame(() => fitFavorites());
@@ -248,12 +249,14 @@ function bindTopbarControls(onCustomize: () => void): void {
             setMenuOpen(!open, !open && e.detail === 0 ? 'first' : null);
         });
 
-        // Close dropdown when clicking outside
+        // Close dropdown when clicking outside (cleaned up on every re-render)
+        topbarAbort?.abort();
+        topbarAbort = new AbortController();
         document.addEventListener('click', (e) => {
             if (!userDropdown.contains(e.target as Node) && !userBtn.contains(e.target as Node)) {
                 setMenuOpen(false);
             }
-        });
+        }, { signal: topbarAbort.signal });
 
         // A keyboard activation closes the menu: put focus back on the avatar instead of a hidden row.
         userDropdown.addEventListener('click', e => { if (e.detail === 0 && (e.target as Element).closest('[role="menuitem"]')) userBtn.focus(); });
@@ -390,9 +393,12 @@ function render(): void {
             },
         }, gridEl);
 
-        // Save layout whenever items are moved or resized
+        // Save layout only during edit mode on the full 12-column desktop grid,
+        // so responsive narrow-window reflows never overwrite saved desktop coordinates.
         grid.on('change', (_event: Event, items: any[]) => {
-            syncLayoutFromGrid(items);
+            if (state.editMode && grid && grid.getColumn() >= 12) {
+                syncLayoutFromGrid(items);
+            }
             scheduleFitFavorites();
         });
         scheduleFitFavorites();
@@ -446,6 +452,9 @@ function render(): void {
     document.getElementById('opal-theme-btn')?.addEventListener('click', () => openThemeEditor());
 
     bindTopbarControls(() => {
+        void toggleEditMode();
+    });
+    root.querySelector('[data-opal-enter-edit]')?.addEventListener('click', () => {
         void toggleEditMode();
     });
 

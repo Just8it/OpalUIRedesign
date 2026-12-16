@@ -4,7 +4,7 @@ import { cardMenu, cardPrefs, cardCount } from './course-cards';
 import { t as courseLabel } from '../i18n/messages/course';
 import { t } from '../i18n/messages/widgets.ts';
 import type { Widget, CourseItem } from '../types.ts';
-import { escapeHtml, safeHref } from '../utils';
+import { escapeAttr, escapeHtml, safeHref } from '../utils';
 import { COURSE_GRADIENTS, matchEventToCourse } from '../course-matcher';
 import { getLoadedEvents } from './calendar';
 import { expandRecurring, getEventsForDay } from '../calendar-store.ts';
@@ -170,7 +170,7 @@ export const favoritesWidget: Widget<CourseItem[]> = {
       return cardMenu(item, `
         <a draggable="false" href="${safeHref(item.href)}"
            class="fav-card${isActive ? ' fav-card-active' : ''}"
-           title="${escapeHtml(item.title)}">
+           title="${escapeAttr(item.title)}">
           <span class="opal-swatch" style="background:${custom.color ?? color}" aria-hidden="true"></span>
           <span class="fav-card-text">
             <span class="fav-card-title">${escapeHtml(displayTitle)}</span>
@@ -178,10 +178,15 @@ export const favoritesWidget: Widget<CourseItem[]> = {
           </span>
         </a>`, true);
     };
-    const cards = items.filter(item => !cardPrefs(item).archived).map(renderCard).join('');
-    const archived = items.filter(item => cardPrefs(item).archived).map(renderCard).join('');
+    const activeItems = items.filter(item => !cardPrefs(item).archived);
+    const archivedItems = items.filter(item => cardPrefs(item).archived);
+    const cards = activeItems.map(renderCard).join('');
+    const archived = archivedItems.map(renderCard).join('');
 
-    const density = estimateDensity(items.length, widgetH, widgetW);
-    return `<div class="fav-grid fav-density-${density}">${cards}</div>${archived ? `<details class="opal-card-archive"><summary>${courseLabel('fileArchived')}</summary>${archived}</details>` : ''}`;
+    const density = estimateDensity(Math.max(1, activeItems.length), widgetH, widgetW);
+    const activeHtml = cards
+      ? `<div class="fav-grid fav-density-${density}">${cards}</div>`
+      : `<div class="opal-empty"><p class="opal-empty-title">${t('favoritesEmpty')}</p></div>`;
+    return `${activeHtml}${archived ? `<details class="opal-card-archive"><summary>${courseLabel('fileArchived')} (${archivedItems.length})</summary>${archived}</details>` : ''}`;
   },
 };

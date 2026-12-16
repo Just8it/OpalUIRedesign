@@ -25,6 +25,7 @@ const familyFixture = {
  snapshot,legacySnapshot:snapshot,homeHintDismissed:true,collapsed:['materials'],
  prefs:{order:['materials'],hidden:[],collapsed:[],open:['materials'],selected:'sec:materials',sort:{key:'name',dir:'asc'}},
  scroll:120, downloads:{[url+'/file.pdf']:{at:time,sent:true}}, announcementSeen:'2026-11-17|Klausur',opened:{[url+'/file.pdf']:time},
+ courseNotes:'Klausur im HSZ 02',
 };
 test('every registered descriptor round-trips realistic persisted user data without loss',async()=>{
  assert.deepEqual(Object.keys(staticFixture).sort(),Object.keys(keys).sort(),'new keys require explicit fixtures');

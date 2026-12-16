@@ -39,9 +39,15 @@ html.opal-modern-pending body footer.page-footer {
 
 /* Remove the default body/wrap background and padding */
 html.opal-modern-pending body {
-  background: var(--opal-bg, #0f1117) !important;
+  background: var(--color-opal-bg, #f7f8fa) !important;
   margin: 0 !important;
   padding: 0 !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  html.opal-modern-pending body {
+    background: var(--color-opal-bg, #0f1117) !important;
+  }
 }
 
 html.opal-modern-pending body #wrap {

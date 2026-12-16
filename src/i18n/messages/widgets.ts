@@ -150,6 +150,14 @@ export const t = defineMessages({
     whatsNewHoursAgo: { one: 'vor {count} Std.', other: 'vor {count} Std.' },
     whatsNewJustNow: 'gerade eben',
     whatsNewDaysAgo: { one: 'vor {count} Tag', other: 'vor {count} Tagen' },
+
+    calendarMore: '+{count} weitere',
+    calendarDeleteEvent: 'Termin löschen',
+    deadlineExportIcs: 'Als .ics exportieren',
+    progressTitle: 'Lernfortschritt',
+    progressEmpty: 'Öffne Kurse und hake Übungen ab, um hier deinen Fortschritt zu sehen.',
+    progressNext: 'Nächstes: {title}',
+    progressDoneCount: '{done} / {total} erledigt',
 }, {
     sharedToday: 'Today',
     sharedTomorrow: 'Tomorrow',
@@ -300,4 +308,12 @@ export const t = defineMessages({
     whatsNewHoursAgo: { one: '{count} hour ago', other: '{count} hours ago' },
     whatsNewJustNow: 'just now',
     whatsNewDaysAgo: { one: '{count} day ago', other: '{count} days ago' },
+
+    calendarMore: '+{count} more',
+    calendarDeleteEvent: 'Delete event',
+    deadlineExportIcs: 'Export .ics',
+    progressTitle: 'Study progress',
+    progressEmpty: 'Open courses and mark exercises done to track your progress here.',
+    progressNext: 'Next: {title}',
+    progressDoneCount: '{done} / {total} done',
 });
